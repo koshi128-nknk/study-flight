@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyFlight</title>
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  #map { position: absolute; inset: 0; }
+
+  /* 機体は画面中央に固定。カメラが機体を追いかけ、進行方向が常に画面の上になる */
+  #plane { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+           pointer-events: none; opacity: 0; transition: opacity .4s; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  #plane.on { opacity: 1; }
+
+  #panel { position: absolute; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+           max-width: 420px; margin: 0 auto; padding: 12px 14px; border-radius: 10px;
+           background: rgba(18, 24, 33, .86); color: #f2f5f8; backdrop-filter: blur(6px); }
+  #route { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  #row { display: flex; gap: 8px; align-items: center; }
+  #row label { font-size: 13px; opacity: .8; }
+  #minutes { width: 64px; padding: 6px 8px; border-radius: 6px; border: 1px solid #44505f; background: #0e141c; color: inherit; font-size: 15px; }
+  #go { margin-left: auto; padding: 8px 16px; border: 0; border-radius: 6px; background: #ffb454; color: #1a1305; font-size: 15px; font-weight: 700; cursor: pointer; }
+  #go:focus-visible, #minutes:focus-visible { outline: 2px solid #8fd3ff; outline-offset: 2px; }
+  #bar { height: 4px; margin-top: 10px; border-radius: 2px; background: #33404f; overflow: hidden; }
+  #fill { height: 100%; width: 0; background: #ffb454; }
+  #left { margin-top: 6px; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .85; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<svg id="plane" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M12 1.5 14 9l8 4.5v2l-8-2-.8 4.2 2.8 2v1.8l-4-1-4 1v-1.8l2.8-2L10 13.5l-8 2v-2L10 9z"
+        fill="#fff" stroke="#1a2430" stroke-width="1" stroke-linejoin="round"/>
+</svg>
+
+<div id="panel">
+  <div id="route"></div>
+  <div id="row">
+    <label for="minutes">集中する時間（分）</label>
+    <input id="minutes" type="number" min="1" max="180" value="25">
+    <button id="go">離陸する</button>
+  </div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="left"></div>
+</div>
+
+<script>
+/* ===== 設定 ===== */
+const ORIGIN = { name: "羽田", coord: [139.7798, 35.5494] };   // [経度, 緯度]
+const DEST   = { name: "関西", coord: [135.2440, 34.4347] };
+const FLIGHT = { pitch: 65, zoom: 12.5 };  // 長距離でタイル読み込みが追いつかないときは zoom を下げる(11〜12)
+
+/* ===== 地図（タイルはAPIキー不要） ===== */
+const map = new maplibregl.Map({
+  container: "map",
+  style: {
+    version: 8,
+    sources: {
+      satellite: {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        maxzoom: 18,
+        attribution: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+      }
+    },
+    layers: [{ id: "satellite", type: "raster", source: "satellite" }]
+  },
+  center: ORIGIN.coord,
+  zoom: 5,
+  maxPitch: 80
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+
+/* ===== 幾何ヘルパー（大圏航路） ===== */
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+
+function greatCircle(a, b, t) {
+  const [lon1, lat1] = [a[0] * RAD, a[1] * RAD], [lon2, lat2] = [b[0] * RAD, b[1] * RAD];
+  const d = 2 * Math.asin(Math.sqrt(
+    Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2));
+  if (d === 0) return a;
+  const A = Math.sin((1 - t) * d) / Math.sin(d), B = Math.sin(t * d) / Math.sin(d);
+  const x = A * Math.cos(lat1) * Math.cos(lon1) + B * Math.cos(lat2) * Math.cos(lon2);
+  const y = A * Math.cos(lat1) * Math.sin(lon1) + B * Math.cos(lat2) * Math.sin(lon2);
+  const z = A * Math.sin(lat1) + B * Math.sin(lat2);
+  return [Math.atan2(y, x) * DEG, Math.atan2(z, Math.hypot(x, y)) * DEG];
+}
+
+function bearingTo(a, b) {
+  const [lon1, lat1] = [a[0] * RAD, a[1] * RAD], [lon2, lat2] = [b[0] * RAD, b[1] * RAD];
+  const y = Math.sin(lon2 - lon1) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(lon2 - lon1);
+  return (Math.atan2(y, x) * DEG + 360) % 360;
+}
+
+/* ===== 航路ライン ===== */
+const routeCoords = Array.from({ length: 101 }, (_, i) => greatCircle(ORIGIN.coord, DEST.coord, i / 100));
+
+function overview() {
+  const b = new maplibregl.LngLatBounds(ORIGIN.coord, ORIGIN.coord).extend(DEST.coord);
+  map.fitBounds(b, { padding: { top: 60, bottom: 180, left: 40, right: 40 }, pitch: 0, bearing: 0, duration: 1200 });
+}
+
+map.on("load", () => {
+  map.addSource("route", { type: "geojson",
+    data: { type: "Feature", geometry: { type: "LineString", coordinates: routeCoords } } });
+  map.addLayer({ id: "route", type: "line", source: "route",
+    paint: { "line-color": "#ffb454", "line-width": 3, "line-dasharray": [2, 2] } });
+  overview();
+});
+
+/* ===== フライト ===== */
+const $ = id => document.getElementById(id);
+$("route").textContent = `${ORIGIN.name} → ${DEST.name}`;
+
+let flying = false, rafId = 0, lastBearing = 0;
+
+function fmt(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function startFlight() {
+  const minutes = Math.min(180, Math.max(1, Number($("minutes").value) || 25));
+  const duration = minutes * 60 * 1000;
+
+  flying = true;
+  $("go").textContent = "着陸する";
+  $("plane").classList.add("on");
+
+  lastBearing = bearingTo(ORIGIN.coord, routeCoords[1]);
+  map.jumpTo({ center: ORIGIN.coord, zoom: FLIGHT.zoom, pitch: FLIGHT.pitch, bearing: lastBearing });
+
+  const t0 = performance.now();
+  const frame = now => {
+    const t = Math.min(1, (now - t0) / duration);   // 時間ベースなので、タブが裏に回っても進行はずれない
+    const pos = greatCircle(ORIGIN.coord, DEST.coord, t);
+    const ahead = greatCircle(ORIGIN.coord, DEST.coord, Math.min(1, t + 0.002));
+    if (ahead[0] !== pos[0] || ahead[1] !== pos[1]) lastBearing = bearingTo(pos, ahead);
+
+    map.jumpTo({ center: pos, bearing: lastBearing, pitch: FLIGHT.pitch, zoom: FLIGHT.zoom });
+    $("fill").style.width = `${t * 100}%`;
+    $("left").textContent = `到着まで ${fmt(duration - (now - t0))}`;
+
+    if (t < 1) rafId = requestAnimationFrame(frame);
+    else endFlight(true);
+  };
+  rafId = requestAnimationFrame(frame);
+}
+
+function endFlight(arrived) {
+  cancelAnimationFrame(rafId);
+  flying = false;
+  $("go").textContent = "離陸する";
+  $("plane").classList.remove("on");
+  $("left").textContent = arrived ? "到着しました" : "";
+  if (!arrived) $("fill").style.width = "0";
+  overview();
+}
+
+$("go").addEventListener("click", () => (flying ? endFlight(false) : startFlight()));
+</script>
+</body>
+</html>
