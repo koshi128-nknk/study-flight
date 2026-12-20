@@ -290,9 +290,9 @@ html.gearth-on body.win #gearth{display:block}
 body.win #wingScene,body.win .cabin-oval-frame{display:none}
 /* 窓枠画像：全体が見えるよう引いて表示し、外が暗い時は窓枠・翼も一緒に暗くする */
 #winPhotoImg{display:none!important}
-.cabin-wall{position:absolute!important;inset:auto!important;left:50%;top:50%;
-  width:min(170vw,200vh);aspect-ratio:1447/1087;transform:translate(-50%,-29.6%);
+.cabin-wall{position:absolute!important;inset:50% auto auto 50%!important;
+  width:min(160vw,115vh);aspect-ratio:1447/1087;transform:translate(-50%,-47.6%);
   background:url(window_frame.png?v=3) center/100% 100% no-repeat!important;
-  box-shadow:0 0 0 200vmax #2e2e2f;filter:var(--wing-filter,brightness(1));transition:filter .6s ease}
+  box-shadow:inset 40px 0 40px -14px #2e2e2f,inset -40px 0 40px -14px #2e2e2f,inset 0 -40px 40px -14px #2e2e2f,inset 0 10px 12px -8px #2e2e2f,0 0 0 200vmax #2e2e2f;filter:var(--wing-filter,brightness(1));transition:filter .6s ease}
 #gAttr{position:fixed;left:10px;bottom:4px;z-index:6;font-size:10px;color:#fffc;display:none;pointer-events:none}
 html.gearth-on body.win #gAttr{display:block}
