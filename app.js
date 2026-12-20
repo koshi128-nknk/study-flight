@@ -67,7 +67,7 @@ planeEl.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 
 
 const map=new maplibregl.Map({
   container:"map",
-  style:{version:8,sources:{osm:{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"© OpenStreetMap"}},layers:[{id:"osm",type:"raster",source:"osm"}]},
+  style:{version:8,sources:{satellite:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxZoom:18,attribution:"© Esri"}},layers:[{id:"satellite",type:"raster",source:"satellite"}]},
   center:[137.5,35.5],zoom:5,minZoom:4,maxZoom:13
 });
 const planeMarker=new maplibregl.Marker({element:planeEl}).setLngLat([137.5,35.5]).addTo(map);
@@ -257,7 +257,10 @@ map.on("load",()=>{if(useApple)return;mapReady=true;styleMk();drawRoute(F?F.from
 function positionRangeCircle(){
   const overlay=$("rangeOverlay"),pulse=$("rangePulse");
   if(!overlay||!pulse)return;
-  const diameter=Math.max(90,Math.min(680,110+(S.dur-5)/175*460));
+  const ratio=Math.max(0,Math.min(1,(S.dur-5)/175));
+  const zoomFactor=!F && mapReady && !useApple ? Math.pow(1.12, map.getZoom()-5) : 1;
+  const baseDiameter=120+ratio*520;
+  const diameter=Math.max(96,Math.min(760,Math.round(baseDiameter*zoomFactor)));
   pulse.style.width=diameter+"px";
   pulse.style.height=diameter+"px";
   if(!F && mapReady && !useApple && AP[S.at]){
@@ -270,13 +273,16 @@ function positionRangeCircle(){
 }
 
 function renderReachableCards(){
-  const candidates=KEYS.filter(k=>k!==S.at).map(k=>{
+  const within=KEYS.filter(k=>k!==S.at).map(k=>{
     const mins=estMinutes(S.at,k),dist=Math.round(km(pos(S.at),pos(k)));
     return{code:k,name:AP[k][0],mins,dist};
-  }).sort((a,b)=>a.mins-b.mins);
-  let within=candidates.filter(c=>c.mins<=S.dur+5);
-  if(within.length<4)within=candidates.slice(0,6);
+  }).filter(c=>c.mins===S.dur).sort((a,b)=>a.dist-b.dist);
+  if($("reachLabel"))$("reachLabel").textContent=`${S.dur}分でいける空港`;
   $("reachCount").textContent=`${within.length}空港`;
+  if(!within.length){
+    $("reachCards").innerHTML=`<div class="reach-empty">${S.dur}分ちょうどで行ける空港はありません（時間を変えてみてね）</div>`;
+    return;
+  }
   $("reachCards").innerHTML=within.map(c=>{
     const active=!S.rand && S.to===c.code;
     return `<button type="button" class="reach-card ${active?"on":""}" data-to="${c.code}">
@@ -349,28 +355,55 @@ const toggleHudHide=()=>{S.hudHidden=!S.hudHidden;save();ui()};
 if($("bHudTogglePanel"))$("bHudTogglePanel").onclick=toggleHudHide;
 if($("bHudHide"))$("bHudHide").onclick=toggleHudHide;
 
-let tearingDone=false;
+let tearingDone=false,dragStart=null,currentTearVal=0;
 function setTearProgress(val){
-  const v=Math.max(0,Math.min(100,+val||0)),t=v/100;
+  if(tearingDone)return;
+  const v=Math.max(0,Math.min(100,Math.round(+val||0))),t=v/100;
+  currentTearVal=v;
   $("tearRange").value=v;$("tearFill").style.width=v+"%";
   $("ticket").classList.toggle("tearing",v>0 && v<100);
   const st=$("ticketStub").style;
-  st.setProperty("--tear-x",(t*54).toFixed(1)+"px");
-  st.setProperty("--tear-y",(t*14).toFixed(1)+"px");
-  st.setProperty("--tear-r",(t*4.5).toFixed(2)+"deg");
-  $("tearLabel").textContent=v>=78?"離すと離陸します！":"右へスライドして切り離し（"+v+"%）";
-  if(v>=85)completeTearAndTakeoff();
+  st.setProperty("--tear-x",(t*68).toFixed(1)+"px");
+  st.setProperty("--tear-y",(t*24).toFixed(1)+"px");
+  st.setProperty("--tear-r",(t*5.5).toFixed(2)+"deg");
+  st.opacity=(1-t*0.35).toFixed(2);
+  $("tearLabel").textContent=v>=72?"手を離すと離陸します！":"半券を指やマウスで引っ張って切り離し（"+v+"%）";
+  if(v>=95)completeTearAndTakeoff();
 }
 function completeTearAndTakeoff(){
   if(tearingDone)return;
-  tearingDone=true;
+  tearingDone=true;dragStart=null;currentTearVal=100;
   $("tearRange").value=100;$("tearFill").style.width="100%";
   $("tearLabel").textContent="搭乗券を切り離しました！離陸します…";
+  const st=$("ticketStub").style;
+  st.removeProperty("--tear-x");st.removeProperty("--tear-y");st.removeProperty("--tear-r");st.opacity="";
   $("ticket").classList.remove("tearing");$("ticket").classList.add("torn");
   setTimeout(start,650);
 }
+const stubEl=$("ticketStub");
+stubEl.addEventListener("pointerdown",e=>{
+  if(tearingDone)return;
+  dragStart={x:e.clientX,y:e.clientY};
+  stubEl.setPointerCapture(e.pointerId);
+  $("ticket").classList.add("tearing");
+});
+stubEl.addEventListener("pointermove",e=>{
+  if(!dragStart||tearingDone)return;
+  const dx=Math.max(0,e.clientX-dragStart.x);
+  const dy=Math.max(0,e.clientY-dragStart.y);
+  const pull=Math.max(dx,dy*1.25);
+  setTearProgress((pull/110)*100);
+});
+function endStubDrag(){
+  if(!dragStart||tearingDone)return;
+  dragStart=null;
+  if(currentTearVal>=72)completeTearAndTakeoff();
+  else setTearProgress(0);
+}
+stubEl.addEventListener("pointerup",endStubDrag);
+stubEl.addEventListener("pointercancel",endStubDrag);
 $("tearRange").oninput=e=>setTearProgress(e.target.value);
-$("tearRange").onchange=e=>{if(+e.target.value<85)setTearProgress(0)};
+$("tearRange").onchange=e=>{if(!tearingDone && +e.target.value<72)setTearProgress(0);else if(!tearingDone)completeTearAndTakeoff()};
 $("tear").onclick=completeTearAndTakeoff;
 
 function showPass(){

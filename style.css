@@ -11,7 +11,7 @@ h1{font-size:1.2rem;margin:0}
 
 #rangeOverlay{position:fixed;inset:0;z-index:1;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s ease}
 body:not(.flying) #rangeOverlay{opacity:1}
-#rangePulse{width:min(56vw,440px);aspect-ratio:1/1;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:radial-gradient(circle,rgba(255,255,255,.12) 0%,rgba(255,255,255,.04) 68%,transparent 72%);box-shadow:inset 0 0 40px rgba(255,255,255,.06)}
+#rangePulse{width:min(56vw,440px);aspect-ratio:1/1;border-radius:50%;border:2px dashed rgba(245,158,11,.75);background:radial-gradient(circle,rgba(245,158,11,.16) 0%,rgba(91,155,255,.08) 65%,rgba(245,158,11,.03) 72%,transparent 76%);box-shadow:0 0 28px rgba(245,158,11,.22),inset 0 0 36px rgba(255,255,255,.08);transition:width .2s ease,height .2s ease}
 
 #panel{position:fixed;z-index:5;left:16px;bottom:max(16px,env(safe-area-inset-bottom));width:390px;max-height:calc(100% - 32px);overflow:auto;padding:16px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -26,8 +26,9 @@ select option{color:#000}
 .ruler-ticks{display:flex;justify-content:space-between;font-size:.66rem;color:rgba(255,255,255,.55);margin:6px 0 4px;font-variant-numeric:tabular-nums}
 .reach-head{margin-top:12px;margin-bottom:8px}
 
-.reach-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:146px;overflow:auto;padding-right:2px}
-.reach-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(15,23,42,.65);color:#fff;text-align:left;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.reach-cards{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;gap:8px;padding-bottom:6px}
+.reach-card{flex:0 0 auto;min-width:124px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(15,23,42,.65);color:#fff;text-align:left;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.reach-empty{width:100%;padding:10px 12px;border-radius:12px;background:rgba(15,23,42,.45);border:1px dashed rgba(255,255,255,.16);font-size:.78rem;color:var(--mute);text-align:center}
 .reach-card:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.35)}
 .reach-card.on{background:#f8fafc;color:#0b1220;border-color:#fff}
 .reach-top{display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
@@ -250,8 +251,10 @@ input[type=color]#hudColor{width:34px;height:30px;padding:0;border:1px solid var
   padding:16px 24px 22px;border-radius:0 0 24px 24px;
   background:linear-gradient(180deg,#181b24 0%,#12141b 100%);
   transform:translate3d(var(--tear-x,0px),var(--tear-y,0px),0) rotate(var(--tear-r,0deg));
-  transform-origin:18% 0%;transition:transform .08s linear,opacity .35s ease;will-change:transform,opacity;
+  transform-origin:18% 0%;transition:transform .12s ease-out,opacity .35s ease;will-change:transform,opacity;
+  touch-action:none;cursor:grab;user-select:none;
 }
+.ticket-stub:active{cursor:grabbing}
 .ticket.tearing .ticket-stub{transition:none}
 .ticket.torn .ticket-stub{transform:translate3d(86px,26px,0) rotate(6deg);opacity:0;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .45s ease}
 .ticket.torn .ticket-top{transform:translate3d(-12px,-18px,0) rotate(-1.5deg);opacity:.25;transition:transform .5s ease,opacity .5s ease}

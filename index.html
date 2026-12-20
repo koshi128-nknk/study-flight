@@ -113,7 +113,7 @@
       <button type="button" data-d="90">90分</button>
     </div>
     <div class="reach-head">
-      <span>この時間で行ける候補</span>
+      <span id="reachLabel">30分でいける空港</span>
       <span id="reachCount" class="mute"></span>
     </div>
     <div id="reachCards" class="reach-cards"></div>
@@ -168,14 +168,14 @@
 
       <div class="ticket-stub" id="ticketStub">
         <div class="barcode" aria-hidden="true"></div>
-        <div class="stub-hint">右へスライドして切り離す</div>
+        <div class="stub-hint">指やマウスで引っ張って切り離す</div>
       </div>
     </div>
 
     <div class="slide-tear-control">
       <div class="slide-track" id="tearTrack">
         <div class="slide-fill" id="tearFill"></div>
-        <span class="slide-label" id="tearLabel">スライダーを引くか、押してチェックイン</span>
+        <span class="slide-label" id="tearLabel">半券を引っ張るか、スライダー・ボタンで離陸</span>
         <input type="range" id="tearRange" min="0" max="100" value="0" aria-label="搭乗券を切り離す">
       </div>
       <button id="tear" class="btn" type="button">チェックインして離陸</button>
