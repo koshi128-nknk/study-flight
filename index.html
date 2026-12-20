@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StudyFlight</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="style.css?v=3">
+</head><body>
+<div id="map"></div><div id="tint"></div><div class="shade"></div><div id="haze"></div><div id="frame"></div>
+
+<section id="panel" class="glass">
+  <h1>✈ StudyFlight</h1>
+  <div class="two">
+    <label>現在地<select id="from"></select></label>
+    <label>目的地<select id="to"></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="rand"> おまかせルート（行き先は着陸まで秘密）</label>
+  <p id="info" class="mute"></p>
+  <div class="lbl">フライト時間 <b id="durTxt"></b></div>
+  <input type="range" id="dur" min="5" max="180" step="5">
+  <div class="chips" id="pre"><button data-d="25">25分</button><button data-d="50">50分</button><button data-d="90">90分</button></div>
+  <div class="lbl">勉強の種類</div><div class="chips" id="seats"></div>
+  <div class="lbl">窓の外の時刻 <b id="hrTxt"></b></div><input type="range" id="hr" min="0" max="1439" step="15">
+  <div class="chips" id="hrp"><button id="hrNow">今の時刻</button><button data-h="390">朝</button><button data-h="720">昼</button><button data-h="1060">夕方</button><button data-h="1380">夜</button></div>
+  <input id="goal" type="text" maxlength="40" placeholder="今回やること（例：英単語 Unit5）">
+  <button id="board" class="btn">搭乗券を受け取る</button>
+  <button id="openLog" class="btn ghost">📒 フライトログ・スタンプ</button>
+  <div class="stats"><div><b id="sToday">0</b><span>今日(分)</span></div><div><b id="sCount">0</b><span>フライト</span></div><div><b id="sHours">0</b><span>累計(時間)</span></div></div>
+</section>
+
+<div id="pass" class="hide">
+  <div class="ticket" id="ticket">
+    <div class="main"><small>STUDYFLIGHT ・ BOARDING PASS</small>
+      <div class="rt"><div><b id="pF"></b><span id="pFn"></span></div><div class="ar">✈</div><div style="text-align:right"><b id="pT"></b><span id="pTn"></span></div></div>
+      <div class="mt" id="pMeta"></div></div>
+    <div class="stub"><div id="pSeat"></div><div class="code"></div><button id="tear" class="btn">ちぎって離陸</button></div>
+  </div>
+  <button id="pBack" class="btn ghost" style="width:200px">戻る</button>
+</div>
+
+<section id="hud" class="glass">
+  <div class="mute" id="route"></div><div id="time">00:00</div><div id="goalTxt" class="mute"></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="mute"><span id="phase"></span> ・ 到着予定 <span id="eta"></span> ・ <span id="pct"></span></div>
+</section>
+<div id="ctl">
+  <button id="bWin">地図表示</button><button id="bZm">－</button><button id="bZp">＋</button><input type="range" id="hr2" min="0" max="1439" step="15"><span id="hrTxt2"></span>
+  <button id="bPause">一時停止</button><button id="bSound">環境音 OFF</button><input type="range" id="vol" min="0" max="100" value="40">
+  <button id="bPure">ピュア</button><button id="bEnd">終了</button>
+</div>
+
+<section id="landed" class="glass hide">
+  <div style="font-size:3rem">🛬</div><h2>着陸しました</h2>
+  <p id="landInfo"></p><p id="landStamp"></p><p class="mute">到着した空港を保存しました。次回はここから出発します。</p>
+  <button id="again" class="btn">折り返し便の搭乗券へ</button><button id="toHome" class="btn ghost">ホームへ</button>
+</section>
+
+<section id="logv" class="glass hide">
+  <button id="logX" class="x">✕</button><h2>フライトログ</h2>
+  <div class="stats"><div><b id="lMiles">0</b><span>マイル</span></div><div><b id="lCnt">0</b><span>フライト</span></div><div><b id="lSt">0</b><span>スタンプ</span></div></div>
+  <h3>到着スタンプ</h3><div id="stamps"></div>
+  <h3>履歴（最新20件）</h3><ul id="logList"></ul>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="config.js"></script><script src="airports.js"></script><script src="app.js?v=3"></script>
+</body></html>
