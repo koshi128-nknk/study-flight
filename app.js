@@ -1,7 +1,7 @@
 (()=>{
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0"),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
 const SEATS=["暗記","問題演習","読解・ノート","レポート・作文"],KEYS=Object.keys(AP);
-let S={at:"HND",to:"CTS",dur:25,seat:0,goal:"",log:[],stamps:{},hm:null,rand:false,plateau:true,winStyle:"photo",hudColor:"#ffffff",hudHidden:false};
+let S={at:"KOJ",to:"KMI",dur:19,seat:0,goal:"",log:[],stamps:{},hm:null,rand:false,plateau:true,winStyle:"photo",hudColor:"#ffffff",hudHidden:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem("sf2")||"{}"))}catch(e){}
 if(!AP[S.at])S.at="HND";
 const save=()=>{try{localStorage.setItem("sf2",JSON.stringify(S))}catch(e){}};
@@ -565,5 +565,7 @@ $("openLog").onclick=()=>{
   $("logv").classList.remove("hide")};
 $("logX").onclick=()=>$("logv").classList.add("hide");
 
+// 目的地と所要時間がずれていたら、その区間の正しい時間に直す（例：鹿児島→宮崎＝約19分）
+if(!S.rand&&S.at!==S.to&&Math.abs(S.dur-estMinutes(S.at,S.to))>5){S.dur=estMinutes(S.at,S.to);save()}
 opts();ui();route();initAppleMaps();
 })();
