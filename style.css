@@ -281,3 +281,13 @@ input[type=color]#hudColor{width:34px;height:30px;padding:0;border:1px solid var
 .st i{position:absolute;top:-7px;right:-5px;font-style:normal;background:#ffb84d;color:#000;border-radius:8px;padding:0 6px}
 #logList{list-style:none;padding:0;margin:0}#logList li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:.88rem}
 #hrTxt2{background:var(--glass);backdrop-filter:blur(14px);border-radius:999px;padding:6px 12px;font-size:.85rem;border:1px solid var(--line)}
+
+/* ===== 窓から見る街（Google 3D地図 + 窓枠画像） ===== */
+#gearth{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;background:#0b1220}
+html.gearth-on body.win #gearth{display:block}
+#gearth gmp-map-3d{position:absolute;inset:0;width:100%;height:100%;filter:var(--bf,none)}
+#gearth::after{content:"";position:absolute;inset:0;background:var(--tint,transparent);pointer-events:none}
+body.win #wingScene,body.win .cabin-oval-frame{display:none}
+.cabin-wall{background:url(window_frame.png?v=2) center/cover no-repeat!important}
+#gAttr{position:fixed;left:10px;bottom:4px;z-index:6;font-size:10px;color:#fffc;display:none;pointer-events:none}
+html.gearth-on body.win #gAttr{display:block}

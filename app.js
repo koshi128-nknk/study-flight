@@ -488,13 +488,18 @@ function frameLoop(){
   const e=el(),p=Math.min(1,e/F.total);
   if(F.hid&&!F.rev&&p>.9){F.rev=true;$("route").textContent=routeTxt();cls()}
   placePlane(p);cam(p);
+  if(F.win&&window.GEarth){
+    const a=pos(F.from),b=pos(F.to),c=gc(a,b,p),hd=brg(gc(a,b,Math.max(0,p-.01)),gc(a,b,Math.min(1,p+.01))),ez=t=>t*t*(3-2*t);
+    const alt=p<.06?400+8600*ez(p/.06):p>.9?400+8600*ez(1-(p-.9)/.1):9000;   // 離陸で上昇、着陸で降下
+    GEarth.update(c[1],c[0],hd,alt);
+  }
   if(F.win)updateRealisticCabinMotion(e,p);
   if(p>=1){land();return}
   rafId=requestAnimationFrame(frameLoop);
 }
 function start(){
   F={from:P.from,to:P.to,hid:P.hid,rev:false,total:S.dur*6e4,acc:0,t0:Date.now(),run:true,seat:S.seat,goal:S.goal,min:S.dur,win:true,zb:7.2,pin:false};
-  lastCamUpdate=0;
+  lastCamUpdate=0;window.GEarth&&GEarth.init();
   $("pass").classList.add("hide");pure=false;if(!useApple)map.dragPan.disable();
   drawRoute(F.from,F.to);styleMk();cls();applyLook();if(!useApple)map.resize();
   $("route").textContent=routeTxt();$("goalTxt").textContent=F.goal?"目標：「"+F.goal+"」":"";
