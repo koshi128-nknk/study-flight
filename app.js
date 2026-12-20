@@ -5,7 +5,6 @@ let S={at:"HND",to:"CTS",dur:25,seat:0,goal:"",log:[],stamps:{},hm:null,rand:fal
 try{Object.assign(S,JSON.parse(localStorage.getItem("sf2")||"{}"))}catch(e){}
 if(!AP[S.at])S.at="HND";
 const save=()=>{try{localStorage.setItem("sf2",JSON.stringify(S))}catch(e){}};
-// AP[k] は [空港名, 緯度(lat), 経度(lng)] -> MapLibre は [経度(lng), 緯度(lat)]
 const pos=k=>[AP[k][2],AP[k][1]],R=Math.PI/180;
 
 function gc(a,b,f){
@@ -30,14 +29,14 @@ function km(a,b){
   return 2*6371*Math.asin(Math.min(1,Math.sqrt(h)));
 }
 
-// 時刻ごとの見た目 [明るさ,彩度,セピア,色相,コントラスト, 色味RGBA(4), もやRGB(3), 街明かり]
-const NI=[.3,.6,0,190,1.3,5,10,60,.3,7,12,38,1],DY=[1,1.1,0,0,1,0,0,0,0,188,216,245,0];
-const KF=[[0,NI],[5,NI],[6.5,[.6,1,.4,-10,1.1,255,140,90,.18,255,170,120,.5]],[8,[1.05,1.2,.2,0,1,255,160,80,.12,255,217,176,0]],[10,DY],[15.5,DY],
-  [17.5,[.8,1.5,.35,-15,1,255,80,50,.18,255,154,98,.1]],[19,[.5,1,.15,90,1.15,80,30,80,.25,90,50,90,.6]],[20.5,NI],[24,NI]];
+// 時刻ごとの見た目 [明るさ,彩度,セピア,色相,コントラスト, 色味RGBA(4), もやRGB(3), 街明かり・星空強度]
+const NI=[.42,.72,0,195,1.18,6,12,68,.25,8,14,42,1],DY=[1.05,1.12,0,0,1,0,0,0,0,188,216,245,0];
+const KF=[[0,NI],[5,NI],[6.5,[.85,1.08,.2,-8,1.05,255,155,95,.1,255,180,130,.25]],[8,[1.06,1.15,.1,0,1,255,170,90,.06,255,217,176,0]],[10,DY],[15.5,DY],
+  [17.5,[.88,1.3,.22,-12,1.04,255,100,60,.12,255,160,105,.15]],[19,[.58,1,.12,60,1.1,60,28,75,.2,65,40,80,.65]],[20.5,NI],[24,NI]];
 function hourNow(){if(S.hm==null){const d=new Date();return d.getHours()+d.getMinutes()/60}return S.hm/60}
 function look(h){const i=Math.max(1,KF.findIndex(k=>k[0]>h)),[a,x]=KF[i-1],[b,y]=KF[i],t=(h-a)/(b-a);return x.map((n,j)=>n+(y[j]-n)*t)}
 
-let F=null,P=null,pure=false,timer,wl,endArm=0,mapReady=false,lastCamMs=0,lastCamZoom=null,lastCamCenter=null;
+let F=null,P=null,pure=false,uiTimer,rafId=0,wl,endArm=0,mapReady=false,lastLinePct=-1;
 
 const map=new maplibregl.Map({
   container:"map",
@@ -108,16 +107,22 @@ const PLANE_SVG='<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 
 const planeEl=document.createElement("div");
 planeEl.className="plane";
 planeEl.style.pointerEvents="none";
+planeEl.style.zIndex="4";
 planeEl.innerHTML=PLANE_SVG;
 const planeMarker=new maplibregl.Marker({element:planeEl}).setLngLat(pos(S.at)).addTo(map);
 
 function applyLook(){
   const v=look(hourNow()),st=document.body.style;
-  st.setProperty("--bf",`brightness(${v[0]}) saturate(${v[1]}) sepia(${v[2]}) hue-rotate(${v[3]}deg) contrast(${v[4]})`);
-  st.setProperty("--tint",`rgba(${v[5]|0},${v[6]|0},${v[7]|0},${v[8]})`);
+  st.setProperty("--bf",`brightness(${v[0].toFixed(3)}) saturate(${v[1].toFixed(3)}) sepia(${v[2].toFixed(3)}) hue-rotate(${v[3].toFixed(1)}deg) contrast(${v[4].toFixed(3)})`);
+  st.setProperty("--tint",`rgba(${v[5]|0},${v[6]|0},${v[7]|0},${v[8].toFixed(3)})`);
   st.setProperty("--haze",`rgb(${v[9]|0},${v[10]|0},${v[11]|0})`);
+  const spaceEl=$("spaceOverlay");
+  if(spaceEl){
+    // 昼（v[12]が0付近）は星・宇宙暗転を出さず、夕方〜夜にかけてだけ暗くして星を出す
+    spaceEl.style.opacity=Math.max(0,Math.min(1,v[12])).toFixed(3);
+  }
   if(mapReady && map.getLayer("city-lights-layer")){
-    map.setPaintProperty("city-lights-layer","raster-opacity",F && v[12]>.02 ? Math.min(1,v[12]) : 0);
+    map.setPaintProperty("city-lights-layer","raster-opacity",v[12]>.05 ? Math.min(1,v[12]) : 0);
   }
 }
 
@@ -145,27 +150,33 @@ function styleMk(){
   });
 }
 
+function updateDoneLine(a,b,p){
+  if(!mapReady)return;
+  const q=Math.round(p*200);
+  if(q===lastLinePct)return;
+  lastLinePct=q;
+  const doneSrc=map.getSource("doneLine");
+  if(!doneSrc)return;
+  const coords=p>0 ? Array.from({length:41},(_,i)=>gc(a,b,p*i/40)) : [a];
+  doneSrc.setData({
+    type:"FeatureCollection",
+    features:[{type:"Feature",geometry:{type:"LineString",coordinates:coords},properties:{}}]
+  });
+}
+
 function placePlane(p){
   const a=pos(F?F.from:S.at),b=pos(F?F.to:S.to);
   const c=gc(a,b,p);
-  const ang=brg(gc(a,b,Math.max(0,p-.01)),gc(a,b,Math.min(1,p+.01)));
+  const ang=brg(gc(a,b,Math.max(0,p-.005)),gc(a,b,Math.min(1,p+.005)));
   planeMarker.setLngLat(c);
   if(planeEl.firstChild){
-    planeEl.firstChild.style.transform=`rotate(${ang}deg)`;
+    planeEl.firstChild.style.transform=`rotate(${ang.toFixed(1)}deg)`;
   }
-  if(mapReady){
-    const doneSrc=map.getSource("doneLine");
-    if(doneSrc){
-      const coords=p>0 ? Array.from({length:41},(_,i)=>gc(a,b,p*i/40)) : [a];
-      doneSrc.setData({
-        type:"FeatureCollection",
-        features:[{type:"Feature",geometry:{type:"LineString",coordinates:coords},properties:{}}]
-      });
-    }
-  }
+  updateDoneLine(a,b,p);
 }
 
 function drawRoute(f,t){
+  lastLinePct=-1;
   const a=pos(f),b=pos(t);
   if(mapReady){
     const routeSrc=map.getSource("routeLine");
@@ -206,32 +217,25 @@ function fit(){
 function applyTod(){applyLook()}
 function cls(){document.body.className=[F&&"flying",pure&&"pure",F&&F.win&&"win",F&&F.hid&&!F.rev&&"mystery"].filter(Boolean).join(" ")}
 
-/* ---- camera: 頻度を抑えて点滅や再描画負荷を防ぐ ---- */
+/* ---- camera: requestAnimationFrame でなめらかに追従 ---- */
 map.on("zoomstart",()=>{if(F&&!F.busy)F.pin=true});
 map.on("zoomend",()=>{if(F&&!F.busy&&F.pin){F.pin=false;F.zb=Math.max(4,Math.min(15,F.zb+map.getZoom()-F.lz))}});
 
-function cam(p,force=false){
+function cam(p){
   if(!F||!mapReady||F.pin)return;
-  const now=Date.now();
-  if(!force && now-lastCamMs<1000)return;
   const a=pos(F.from),b=pos(F.to),c=gc(a,b,p);
   let z=F.zb;
   if(p<.06)z+=(1-p/.06)**2*3.5;
   else if(p>.9)z+=((p-.9)/.1)**2*3.5;
   z=Math.min(16,z);
-  const moved=!lastCamCenter || Math.abs(c[0]-lastCamCenter[0])>0.01 || Math.abs(c[1]-lastCamCenter[1])>0.01;
-  const zoomed=lastCamZoom==null || Math.abs(z-lastCamZoom)>0.08;
-  if(!force && !moved && !zoomed)return;
-  lastCamMs=now;
-  lastCamZoom=z;
-  lastCamCenter=c;
+  const heading=brg(gc(a,b,Math.max(0,p-.005)),gc(a,b,Math.min(1,p+.005)));
   F.busy=true;
   F.lz=z;
   map.jumpTo({
     center:c,
     zoom:z,
     pitch:F.win?55:0,
-    bearing:F.win?brg(gc(a,b,Math.max(0,p-.01)),gc(a,b,Math.min(1,p+.01))):0
+    bearing:F.win?heading:0
   });
   F.busy=false;
 }
@@ -309,30 +313,59 @@ function chime(){try{AC=AC||new AudioContext();[660,880,1100].forEach((f,i)=>{co
 /* ---- flight ---- */
 const el=()=>F.acc+(F.run?Date.now()-F.t0:0);
 const routeTxt=()=>F.hid&&!F.rev?"行き先は着陸まで秘密 ・ "+SEATS[F.seat]:`${AP[F.from][0]} → ${AP[F.to][0]} ・ ${SEATS[F.seat]}`;
+
+function frameLoop(){
+  if(!F)return;
+  const e=el(),p=Math.min(1,e/F.total);
+  if(F.hid&&!F.rev&&p>.9){F.rev=true;$("route").textContent=routeTxt();cls()}
+  placePlane(p);
+  cam(p);
+  if(p>=1){
+    land();
+    return;
+  }
+  rafId=requestAnimationFrame(frameLoop);
+}
+
 function start(){
   F={from:P.from,to:P.to,hid:P.hid,rev:false,total:S.dur*6e4,acc:0,t0:Date.now(),run:true,seat:S.seat,goal:S.goal,min:S.dur,win:true,zb:8.5,pin:false};
-  lastCamMs=0;lastCamZoom=null;lastCamCenter=null;
   $("pass").classList.add("hide");pure=false;map.dragPan.disable();
   drawRoute(F.from,F.to);styleMk();cls();applyTod();map.resize();
   $("route").textContent=routeTxt();$("goalTxt").textContent=F.goal?"目標：「"+F.goal+"」":"";
   $("bWin").textContent="地図表示";$("bPause").textContent="一時停止";$("bEnd").textContent="終了";
   try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>wl=l).catch(()=>{})}catch(e){}
-  clearInterval(timer);timer=setInterval(tick,250);tick();
+  clearInterval(uiTimer);
+  uiTimer=setInterval(tickUi,250);
+  tickUi();
+  cancelAnimationFrame(rafId);
+  rafId=requestAnimationFrame(frameLoop);
 }
-function tick(){
+
+function tickUi(){
   if(!F)return;
   const e=el(),p=Math.min(1,e/F.total),left=Math.max(0,F.total-e),s=Math.ceil(left/1000);
   $("time").textContent=pad(Math.floor(s/60))+":"+pad(s%60);$("prog").style.width=p*100+"%";$("pct").textContent=Math.floor(p*100)+"%";
   $("eta").textContent=hm(new Date(Date.now()+left));
   $("phase").textContent=!F.run?"一時停止中":p<.06?"離陸":p<.2?"上昇中":p<.88?"巡航中":p<.97?"降下中":"着陸態勢";
-  if(F.hid&&!F.rev&&p>.9){F.rev=true;$("route").textContent=routeTxt();cls()}
   if(S.hm==null&&Math.floor(e/10000)!==F.lk){F.lk=Math.floor(e/10000);applyLook()}
-  placePlane(p);cam(p);
   document.title=(F.run?"✈ ":"⏸ ")+$("time").textContent;
-  if(p>=1)land();
 }
-function stop(){clearInterval(timer);try{wl&&wl.release()}catch(e){}sound(false);document.title="StudyFlight"}
-function cleanup(){F=null;pure=false;lastCamMs=0;lastCamZoom=null;lastCamCenter=null;cls();map.dragPan.enable();map.setPitch(0);map.setBearing(0);styleMk();applyTod();map.resize();ui();route()}
+
+function stop(){
+  clearInterval(uiTimer);
+  cancelAnimationFrame(rafId);
+  try{wl&&wl.release()}catch(e){}
+  sound(false);
+  document.title="StudyFlight";
+}
+
+function cleanup(){
+  F=null;pure=false;cls();
+  map.dragPan.enable();
+  map.setPitch(0);map.setBearing(0);
+  styleMk();applyTod();map.resize();ui();route();
+}
+
 function land(){
   stop();chime();
   const isNew=!S.stamps[F.to],d=Math.round(km(pos(F.from),pos(F.to)));S.stamps[F.to]=(S.stamps[F.to]||0)+1;
@@ -342,13 +375,28 @@ function land(){
   $("landStamp").textContent=isNew?`🎉 新しいスタンプを獲得！（${AP[F.to][0]}）`:`スタンプ ${AP[F.to][0]} ×${S.stamps[F.to]}`;
   cleanup();$("landed").classList.remove("hide");
 }
-$("bPause").onclick=()=>{if(!F)return;if(F.run){F.acc+=Date.now()-F.t0;F.run=false;$("bPause").textContent="再開"}else{F.t0=Date.now();F.run=true;$("bPause").textContent="一時停止"}tick()};
-$("bEnd").onclick=()=>{if(!F)return;if(Date.now()<endArm){stop();cleanup();return}
-  endArm=Date.now()+3000;$("bEnd").textContent="もう一度で中断";setTimeout(()=>{if(F)$("bEnd").textContent="終了"},3000)};
+
+$("bPause").onclick=()=>{
+  if(!F)return;
+  if(F.run){F.acc+=Date.now()-F.t0;F.run=false;$("bPause").textContent="再開"}
+  else{F.t0=Date.now();F.run=true;$("bPause").textContent="一時停止"}
+  tickUi();
+};
+$("bEnd").onclick=()=>{
+  if(!F)return;
+  if(Date.now()<endArm){stop();cleanup();return}
+  endArm=Date.now()+3000;$("bEnd").textContent="もう一度で中断";
+  setTimeout(()=>{if(F)$("bEnd").textContent="終了"},3000);
+};
 $("bPure").onclick=e=>{e.stopPropagation();pure=!pure;cls()};
-$("bWin").onclick=()=>{if(!F)return;F.win=!F.win;F.zb=F.win?8.5:6.5;cls();map.resize();$("bWin").textContent=F.win?"地図表示":"窓表示";cam(Math.min(1,el()/F.total),true)};
-$("bZm").onclick=()=>{if(!F)return;F.zb=Math.max(4,F.zb-1);cam(Math.min(1,el()/F.total),true)};
-$("bZp").onclick=()=>{if(!F)return;F.zb=Math.min(15,F.zb+1);cam(Math.min(1,el()/F.total),true)};
+$("bWin").onclick=()=>{
+  if(!F)return;
+  F.win=!F.win;F.zb=F.win?8.5:6.5;cls();map.resize();
+  $("bWin").textContent=F.win?"地図表示":"窓表示";
+  cam(Math.min(1,el()/F.total));
+};
+$("bZm").onclick=()=>{if(!F)return;F.zb=Math.max(4,F.zb-1);cam(Math.min(1,el()/F.total))};
+$("bZp").onclick=()=>{if(!F)return;F.zb=Math.min(15,F.zb+1);cam(Math.min(1,el()/F.total))};
 let lt=0;document.addEventListener("click",()=>{if(pure){if(Date.now()-lt<350){pure=false;cls()}lt=Date.now()}});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&pure){pure=false;cls()}});
 $("toHome").onclick=()=>$("landed").classList.add("hide");
