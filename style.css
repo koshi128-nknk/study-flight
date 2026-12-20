@@ -50,8 +50,9 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .stats b{display:block;font-size:1.25rem}.stats span{font-size:.7rem;color:var(--mute)}
 
-#hud{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px));padding:12px 18px;text-align:center}
-#time{font-size:clamp(3rem,14vw,4.5rem);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;text-shadow:0 0 24px rgba(91,155,255,.7)}
+#hud{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px));padding:12px 18px;text-align:center;color:var(--hud-col,#ffffff)}
+#hud #time{font-size:clamp(3rem,14vw,4.5rem);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--hud-col,#ffffff);text-shadow:0 0 24px color-mix(in srgb, var(--hud-col,#5b9bff) 55%, transparent)}
+body.hud-hidden #hud{display:none!important}
 .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5b9bff,#a78bfa)}
 #ctl{position:fixed;z-index:5;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;width:calc(100% - 20px)}
 #ctl button{background:var(--glass);backdrop-filter:blur(14px)}#ctl input{width:90px}
@@ -69,26 +70,19 @@ body.pure #map,body.pure .apple-map-host{filter:brightness(.4)}body.pure #ctl>:n
 body.flying #tint{display:block;z-index:1;background:var(--tint,transparent)}
 body.win #haze{display:block;z-index:2;background:linear-gradient(var(--haze,#bcd8f5),transparent 38%)}
 
-/* 空・雲・星・夜景・翼 */
-#skyScene{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;overflow:hidden;transition:opacity .45s ease}
-body.win #skyScene{opacity:1}
-body.win #map,body.win .apple-map-host{opacity:.22}
+/* 機窓シーン */
+#skyScene{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;overflow:hidden;transition:opacity .45s ease}
+body.win #map,body.win .apple-map-host{opacity:0!important}
+body.win #skyScene{opacity:1!important}
 body.win .plane{opacity:0}
 
 #skyGrad{position:absolute;inset:0;background:var(--sky-bg,linear-gradient(180deg,#030712 0%,#0f172a 60%,#1e293b 100%));transition:background .6s ease}
-#cityNightGlow{
-  position:absolute;inset:0;opacity:var(--city-op,0);
-  background:
-    radial-gradient(ellipse 55% 22% at 38% 82%, rgba(251,191,36,.26), transparent 70%),
-    radial-gradient(ellipse 42% 18% at 66% 76%, rgba(253,224,71,.22), transparent 68%),
-    radial-gradient(circle at 24% 78%, rgba(254,240,138,.45) 0 1.2px, transparent 2.5px),
-    radial-gradient(circle at 31% 74%, rgba(251,191,36,.55) 0 1.4px, transparent 3px),
-    radial-gradient(circle at 37% 80%, rgba(254,249,195,.5) 0 1px, transparent 2.2px),
-    radial-gradient(circle at 44% 76%, rgba(251,191,36,.48) 0 1.3px, transparent 2.8px),
-    radial-gradient(circle at 61% 75%, rgba(251,191,36,.52) 0 1.4px, transparent 3px),
-    radial-gradient(circle at 69% 79%, rgba(254,249,195,.46) 0 1.2px, transparent 2.5px),
-    linear-gradient(180deg, transparent 58%, rgba(12,18,36,.45) 82%, rgba(6,10,22,.82) 100%);
-  transition:opacity .6s ease;
+#winPhotoImg{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  filter:var(--bf,none);
+  transform:translate3d(var(--sway-x,0px),var(--sway-y,0px),0) scale(1.04);
+  transition:filter .35s ease,opacity .3s ease;
+  pointer-events:none;
 }
 #starField{
   position:absolute;inset:0;opacity:var(--star-op,0);
@@ -102,6 +96,35 @@ body.win .plane{opacity:0}
     radial-gradient(circle at 22% 31%, rgba(255,255,255,.75) 0 1px, transparent 1.6px),
     radial-gradient(circle at 55% 29%, rgba(255,255,255,.78) 0 1.2px, transparent 1.8px),
     radial-gradient(circle at 84% 34%, rgba(255,255,255,.72) 0 1px, transparent 1.6px);
+  transition:opacity .6s ease;
+}
+#cityNightGlow{
+  position:absolute;inset:0;opacity:var(--city-op,0);
+  background:
+    radial-gradient(ellipse 70% 34% at 45% 86%, rgba(251,191,36,.48), rgba(245,158,11,.18) 55%, transparent 78%),
+    radial-gradient(ellipse 52% 26% at 72% 80%, rgba(56,189,248,.34), rgba(253,224,71,.22) 55%, transparent 75%),
+    radial-gradient(circle at 18% 78%, #fef08a 0 2.2px, rgba(250,204,21,.5) 4px, transparent 8px),
+    radial-gradient(circle at 26% 73%, #fde047 0 2.5px, rgba(251,191,36,.55) 5px, transparent 9px),
+    radial-gradient(circle at 34% 81%, #ffffff 0 2px, rgba(254,240,138,.6) 4px, transparent 8px),
+    radial-gradient(circle at 42% 75%, #facc15 0 2.6px, rgba(245,158,11,.55) 5px, transparent 10px),
+    radial-gradient(circle at 51% 79%, #fef9c3 0 2.2px, rgba(253,224,71,.55) 4.5px, transparent 9px),
+    radial-gradient(circle at 60% 74%, #fde047 0 2.5px, rgba(251,191,36,.55) 5px, transparent 9px),
+    radial-gradient(circle at 68% 82%, #ffffff 0 2px, rgba(125,211,252,.55) 4px, transparent 8px),
+    radial-gradient(circle at 77% 77%, #fbbf24 0 2.4px, rgba(245,158,11,.5) 5px, transparent 9px),
+    radial-gradient(circle at 85% 84%, #fef08a 0 2px, rgba(254,240,138,.48) 4px, transparent 8px),
+    repeating-linear-gradient(90deg, rgba(253,224,71,.16) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(0deg, rgba(251,191,36,.12) 0 1px, transparent 1px 22px),
+    linear-gradient(180deg, transparent 48%, rgba(15,23,42,.55) 75%, rgba(2,6,23,.92) 100%);
+  transition:opacity .6s ease;
+}
+#plateauCityLayer{
+  position:absolute;inset:-6%;opacity:var(--plateau-op,0);
+  background:
+    repeating-linear-gradient(90deg, rgba(148,163,184,.14) 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(0deg, rgba(148,163,184,.12) 0 2px, transparent 2px 28px),
+    radial-gradient(ellipse 68% 36% at 52% 84%, rgba(56,189,248,.22), transparent 72%),
+    linear-gradient(180deg, transparent 48%, rgba(15,23,42,.52) 78%, rgba(2,6,23,.88) 100%);
+  transform:translate3d(var(--plateau-x,0px),var(--plateau-y,0px),0);
   transition:opacity .6s ease;
 }
 #cloudLayerBack,#cloudLayerFront{position:absolute;left:-20%;right:-20%;bottom:0;pointer-events:none;will-change:transform}
@@ -132,45 +155,14 @@ body.win .plane{opacity:0}
   filter:var(--wing-filter,brightness(1));
   transform:translateY(var(--wing-bob,0px)) rotate(var(--wing-roll,0deg));
   transform-origin:85% 65%;
-  transition:filter .5s ease;
+  transition:filter .5s ease,opacity .3s ease;
 }
+body.win-cinema #wingScene{opacity:.32}
+body.win-cinema #cityNightGlow{opacity:calc(var(--city-op,0) * .6)}
+body.win-photo #wingScene{opacity:1}
 
-/* PLATEAU 3D都市モデル 連携＆ジオラマ風建築レイヤー */
-#plateauCityLayer{
-  position:absolute;inset:-6%;opacity:var(--plateau-op,0);
-  background:
-    repeating-linear-gradient(90deg, rgba(148,163,184,.14) 0 2px, transparent 2px 34px),
-    repeating-linear-gradient(0deg, rgba(148,163,184,.12) 0 2px, transparent 2px 28px),
-    radial-gradient(ellipse 68% 36% at 52% 84%, rgba(56,189,248,.22), transparent 72%),
-    linear-gradient(180deg, transparent 48%, rgba(15,23,42,.52) 78%, rgba(2,6,23,.88) 100%);
-  transform:translate3d(var(--plateau-x,0px),var(--plateau-y,0px),0);
-  transition:opacity .6s ease;
-}
-#plateauLayer{
-  position:fixed;inset:0;z-index:0;pointer-events:none;
-  opacity:0;transition:opacity .45s ease;
-}
-body.plateau-mode #plateauLayer{display:block;opacity:1}
-body.plateau-mode:not(.win) #plateauLayer{pointer-events:auto}
-body.plateau-mode.win #plateauLayer{opacity:.82;pointer-events:none}
-body.plateau-mode.win #map,body.plateau-mode.win .apple-map-host{opacity:0}
-body.plateau-mode:not(.win) #map,body.plateau-mode:not(.win) .apple-map-host{opacity:.14}
-#plateauFrame{width:100%;height:100%;border:0;background:#091120}
-.plateau-fallback{
-  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:8px;padding:24px;text-align:center;
-  background:radial-gradient(circle at 50% 45%, rgba(15,23,42,.72), rgba(2,6,23,.92));
-  pointer-events:none;
-}
-body.plateau-mode:not(.win) .plateau-fallback .pf-actions{pointer-events:auto}
-.pf-badge{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.45);color:#bae6fd;font-size:.76rem;font-weight:700;letter-spacing:.05em}
-.pf-route{font-size:1.45rem;font-weight:800;color:#fff}
-.pf-info{max-width:440px;font-size:.86rem;color:#cbd5e1}
-.pf-actions{margin-top:8px}
-.pf-link{display:inline-block;padding:9px 16px;border-radius:12px;background:rgba(56,189,248,.22);border:1px solid rgba(56,189,248,.5);color:#fff;text-decoration:none;font-size:.84rem;font-weight:700}
-
-/* 旅客機キャビン窓枠：深いキャビン内壁＋縦長の楕円窓＋自然揺れ */
-#cabinWindow{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
+/* キャビン窓枠 */
+#cabinWindow{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}
 body.win #cabinWindow{display:block}
 #cabinSwayBox{
   position:fixed;inset:-24px;
@@ -208,7 +200,20 @@ body.win #cabinWindow{display:block}
   border:2px solid rgba(255,255,255,.32);
 }
 
-/* 搭乗券＋スライド切り離し演出 */
+/* 2枚選択カード・カラーパレット */
+.win-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.win-choice-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.win-choice-btn:hover{border-color:rgba(255,255,255,.4);transform:translateY(-1px)}
+.win-choice-btn.on{background:rgba(91,155,255,.26);border-color:var(--acc2);box-shadow:0 0 0 2px rgba(91,155,255,.25)}
+.win-choice-btn img{width:100%;height:64px;object-fit:cover;border-radius:9px;display:block}
+
+.hud-custom-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+input[type=color]#hudColor{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer}
+.color-swatches{display:flex;gap:6px;align-items:center}
+.color-swatches .sw{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
+.color-swatches .sw.on{border-color:#fff;transform:scale(1.12)}
+
+/* 搭乗券＋スライド切り離し */
 #pass{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(4,8,18,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:14px}
 .ticket-stage{width:min(430px,100%);display:flex;flex-direction:column;gap:12px}
 .ticket{
@@ -232,27 +237,20 @@ body.win #cabinWindow{display:block}
 .ticket-grid b{font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums;color:#f9fafb}
 .ticket-grid .right{text-align:right}
 
-.tear-seam{
-  position:relative;height:18px;display:flex;align-items:center;margin:0 -1px;
-}
+.tear-seam{position:relative;height:18px;display:flex;align-items:center;margin:0 -1px}
 .tear-seam::before,.tear-seam::after{
   content:"";position:absolute;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;
   background:#0a0d14;border:1px solid rgba(255,255,255,.16);
 }
 .tear-seam::before{left:-9px}
 .tear-seam::after{right:-9px}
-.tear-seam span{
-  width:100%;height:0;border-top:2px dashed rgba(255,255,255,.28);margin:0 12px;
-}
+.tear-seam span{width:100%;height:0;border-top:2px dashed rgba(255,255,255,.28);margin:0 12px}
 
 .ticket-stub{
-  padding:16px 24px 22px;
-  border-radius:0 0 24px 24px;
+  padding:16px 24px 22px;border-radius:0 0 24px 24px;
   background:linear-gradient(180deg,#181b24 0%,#12141b 100%);
   transform:translate3d(var(--tear-x,0px),var(--tear-y,0px),0) rotate(var(--tear-r,0deg));
-  transform-origin:18% 0%;
-  transition:transform .08s linear,opacity .35s ease;
-  will-change:transform,opacity;
+  transform-origin:18% 0%;transition:transform .08s linear,opacity .35s ease;will-change:transform,opacity;
 }
 .ticket.tearing .ticket-stub{transition:none}
 .ticket.torn .ticket-stub{transform:translate3d(86px,26px,0) rotate(6deg);opacity:0;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .45s ease}

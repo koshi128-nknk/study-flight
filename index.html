@@ -3,14 +3,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>StudyFlight</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=16">
 </head><body>
 <div id="map"></div>
 <div id="rangeOverlay" aria-hidden="true"><div id="rangePulse"></div></div>
 
-<!-- 窓の向こうの空・雲・星・夜景・翼・PLATEAU 3D都市モデル演出 -->
+<!-- 機窓シーン（空・雲・星・夜景・機窓写真・主翼・都市レイヤー） -->
 <div id="skyScene" aria-hidden="true">
   <div id="skyGrad"></div>
+  <img id="winPhotoImg" alt="機窓からの景色" src="win1.jpg">
   <div id="starField"></div>
   <div id="cityNightGlow"></div>
   <div id="plateauCityLayer"></div>
@@ -43,24 +44,11 @@
   </svg>
 </div>
 
-<!-- PLATEAU VIEW 埋め込み/連携レイヤー（空からの景色・窓からの景色と連動） -->
-<div id="plateauLayer" class="hide" aria-label="PLATEAU VIEW 3D都市モデル">
-  <iframe id="plateauFrame" title="PLATEAU VIEW" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-  <div id="plateauFallback" class="plateau-fallback">
-    <div class="pf-badge">PLATEAU 3D都市モデル</div>
-    <div id="pfRoute" class="pf-route">東京 → 新千歳</div>
-    <div id="pfInfo" class="pf-info">建物の輪郭・日照・高度感を活かした3D都市フライトビュー</div>
-    <div class="pf-actions">
-      <a id="openPlateauExternal" href="https://plateauview.mlit.go.jp/" target="_blank" rel="noopener noreferrer" class="pf-link">PLATEAU VIEW を開く ↗</a>
-    </div>
-  </div>
-</div>
-
 <div id="tint"></div>
 <div class="shade"></div>
 <div id="haze"></div>
 
-<!-- リアルな旅客機キャビン窓枠（楕円フレーム・内壁・サンシェード・自然揺れ連動） -->
+<!-- 旅客機キャビン窓枠 -->
 <div id="cabinWindow" aria-hidden="true">
   <div id="cabinSwayBox">
     <div class="cabin-wall"></div>
@@ -82,9 +70,33 @@
     <label>目的地<select id="to"></select></label>
   </div>
   <label class="chk"><input type="checkbox" id="rand"> おまかせルート（行き先は着陸まで秘密）</label>
-  <label class="chk"><input type="checkbox" id="usePlateau"> PLATEAU 3Dビューを使う（窓・空）</label>
+  <label class="chk"><input type="checkbox" id="usePlateau"> 都市レイヤー表示（窓・空）</label>
 
-  <!-- 時間スケール目盛り＋到達可能空港カード -->
+  <div class="lbl">窓の景色スタイル（2種）</div>
+  <div class="win-choice-grid" id="winStyles">
+    <button type="button" class="win-choice-btn" data-ws="photo">
+      <img src="win1.jpg" alt="機窓①">
+      <span>① 窓枠あり</span>
+    </button>
+    <button type="button" class="win-choice-btn" data-ws="cinema">
+      <img src="win2.jpg" alt="機窓②">
+      <span>② 窓アップ</span>
+    </button>
+  </div>
+
+  <div class="lbl">飛行中タイマーの色と表示</div>
+  <div class="hud-custom-row">
+    <input type="color" id="hudColor" value="#ffffff" aria-label="タイマー文字色">
+    <div class="color-swatches" id="hudSwatches">
+      <button type="button" class="sw" data-col="#ffffff" style="background:#ffffff" title="白"></button>
+      <button type="button" class="sw" data-col="#38bdf8" style="background:#38bdf8" title="シアン"></button>
+      <button type="button" class="sw" data-col="#fbbf24" style="background:#fbbf24" title="ゴールド"></button>
+      <button type="button" class="sw" data-col="#f472b6" style="background:#f472b6" title="ピンク"></button>
+      <button type="button" class="sw" data-col="#4ade80" style="background:#4ade80" title="ミント"></button>
+    </div>
+    <button type="button" class="mini-btn" id="bHudTogglePanel">タイマー隠す</button>
+  </div>
+
   <div class="ruler-box">
     <div class="ruler-head">
       <span>フライト時間</span>
@@ -125,7 +137,7 @@
   </div>
 </section>
 
-<!-- 搭乗券＋スライド切り離しアニメーション -->
+<!-- 搭乗券＋スライド切り離し -->
 <div id="pass" class="hide">
   <div class="ticket-stage">
     <div class="ticket" id="ticket">
@@ -182,7 +194,7 @@
   <input type="range" id="hr2" min="0" max="1439" step="15"><span id="hrTxt2"></span>
   <button id="bPause" type="button">一時停止</button><button id="bSound" type="button">環境音 OFF</button>
   <input type="range" id="vol" min="0" max="100" value="40">
-  <button id="bPure" type="button">ピュア</button><button id="bEnd" type="button">終了</button>
+  <button id="bHudHide" type="button">タイマー非表示</button><button id="bPure" type="button">ピュア</button><button id="bEnd" type="button">終了</button>
 </div>
 
 <section id="landed" class="glass hide">
@@ -200,5 +212,5 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="config.js?v=11"></script><script src="airports.js"></script><script src="app.js?v=11"></script>
+<script src="config.js?v=16"></script><script src="airports.js"></script><script src="app.js?v=16"></script>
 </body></html>
