@@ -1,6 +1,6 @@
 (()=>{
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0"),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
-const SEATS=["暗記","問題演習","読解・ノート","レポート・作文"],KEYS=Object.keys(AP);
+const SEATS=["暗記","読書","模擬問題","ワーク"],KEYS=Object.keys(AP);
 let S={at:"KOJ",to:"KMI",dur:19,seat:0,goal:"",log:[],stamps:{},hm:null,rand:false,plateau:true,winStyle:"photo",hudColor:"#ffffff",hudHidden:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem("sf2")||"{}"))}catch(e){}
 if(!AP[S.at])S.at="HND";
@@ -312,7 +312,7 @@ function renderReachableCards(){
   if($("reachLabel"))$("reachLabel").textContent=`${S.dur}分選択（${minDur}〜${maxDur}分）で行ける空港`;
   $("reachCount").textContent=`${within.length}空港`;
   if(!within.length){
-    $("reachCards").innerHTML=`<div class="reach-empty">${minDur}〜${maxDur}分の範囲で行ける空港がありません（時間を変えてみてね）</div>`;
+    $("reachCards").innerHTML=`<div class="reach-empty">${minDur}〜${maxDur}分の範囲で行ける空港がありません</div>`;
     return;
   }
   $("reachCards").innerHTML=within.map(c=>{
@@ -399,7 +399,7 @@ function setTearProgress(val){
   st.setProperty("--tear-y",(t*24).toFixed(1)+"px");
   st.setProperty("--tear-r",(t*5.5).toFixed(2)+"deg");
   st.opacity=(1-t*0.35).toFixed(2);
-  $("tearLabel").textContent=v>=72?"手を離すと離陸します！":"半券を指やマウスで引っ張って切り離し（"+v+"%）";
+  $("tearLabel").textContent=v>=72?"手を離すと離陸します！":"手でスライドして切り取り！（"+v+"%）";
   if(v>=95)completeTearAndTakeoff();
 }
 function completeTearAndTakeoff(){
