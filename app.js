@@ -49,10 +49,41 @@ function lerpRgba(a,b,t){
   const pa=a.match(/[\d.]+/g).map(Number),pb=b.match(/[\d.]+/g).map(Number);
   return `rgba(${Math.round(lerp(pa[0],pb[0],t))},${Math.round(lerp(pa[1],pb[1],t))},${Math.round(lerp(pa[2],pb[2],t))},${lerp(pa[3],pb[3],t).toFixed(2)})`;
 }
+function smoothstep(edge0, edge1, x){
+  const t = Math.max(0, Math.min(1, (x - edge0) / ((edge1 - edge0) || 1)));
+  return t * t * (3 - 2 * t);
+}
 function getTheme(mins){
   const h=mins/60;let i=0;while(i<THEMES.length-2 && THEMES[i+1].h<h)i++;
-  const a=THEMES[i],b=THEMES[i+1],t=Math.max(0,Math.min(1,(h-a.h)/(b.h-a.h||1)));
-  return{mb:lerp(a.mb,b.mb,t),ms:lerp(a.ms,b.ms,t),star:lerp(a.star,b.star,t),city:lerp(a.city,b.city,t),wb:lerp(a.wb,b.wb,t),dark:t<.5?a.dark:b.dark,sky:t<.5?a.sky:b.sky,cl:lerpRgba(a.cl,b.cl,t),cm:lerpRgba(a.cm,b.cm,t),cb:lerpRgba(a.cb,b.cb,t),cfb:lerpRgba(a.cfb,b.cfb,t)};
+  const a=THEMES[i],b=THEMES[i+1],rawT=Math.max(0,Math.min(1,(h-a.h)/(b.h-a.h||1)));
+  const t=rawT*rawT*(3-2*rawT);
+
+  const duskBuild = smoothstep(15.2, 17.8, h) * (1 - smoothstep(18.0, 20.6, h));
+  const dawnBuild = smoothstep(4.2, 6.2, h) * (1 - smoothstep(6.5, 8.5, h));
+  const eveningAmt = Math.min(1, Math.max(duskBuild, dawnBuild * 0.85));
+
+  const eveningToNight = smoothstep(17.5, 21.5, h);
+  const nightToMorning = 1 - smoothstep(4.5, 7.5, h);
+  const nightAmt = (h >= 17.5 || h <= 7.5) ? (h >= 17.5 ? eveningToNight : nightToMorning) : 0;
+
+  const eOp = (0.48 * eveningAmt).toFixed(3);
+  const eMid = (0.34 * eveningAmt).toFixed(3);
+  const nTop = (0.52 * nightAmt).toFixed(3);
+  const nBot = (0.76 * nightAmt).toFixed(3);
+
+  const grad = `linear-gradient(180deg, rgba(15,23,42,${nTop}) 0%, rgba(194,65,12,${eMid}) 46%, rgba(251,146,60,${eOp}) 76%, rgba(2,6,23,${nBot}) 100%)`;
+  const gradOp = Math.max(eveningAmt * 0.88, nightAmt * 0.92);
+
+  const sepiaAmt = (0.34 * eveningAmt).toFixed(3);
+  const satAmt = (1 + 0.42 * eveningAmt - 0.15 * nightAmt).toFixed(3);
+  const hueAmt = (-12 * eveningAmt).toFixed(1);
+  const brightAmt = (1 - 0.08 * eveningAmt - 0.32 * nightAmt).toFixed(3);
+  const contrastAmt = (1 + 0.08 * nightAmt).toFixed(3);
+  const winTone = (eveningAmt > 0.01 || nightAmt > 0.01)
+    ? `sepia(${sepiaAmt}) saturate(${satAmt}) hue-rotate(${hueAmt}deg) brightness(${brightAmt}) contrast(${contrastAmt})`
+    : "none";
+
+  return{mb:lerp(a.mb,b.mb,t),ms:lerp(a.ms,b.ms,t),star:lerp(a.star,b.star,t),city:lerp(a.city,b.city,t),wb:lerp(a.wb,b.wb,t),dark:t<.5?a.dark:b.dark,sky:t<.5?a.sky:b.sky,cl:lerpRgba(a.cl,b.cl,t),cm:lerpRgba(a.cm,b.cm,t),cb:lerpRgba(a.cb,b.cb,t),cfb:lerpRgba(a.cfb,b.cfb,t),grad,gradOp,winTone};
 }
 function hourNow(){
   if(S.hm!=null)return S.hm;
@@ -273,14 +304,15 @@ function positionRangeCircle(){
 }
 
 function renderReachableCards(){
+  const minDur=Math.max(1,S.dur-5),maxDur=S.dur+5;
   const within=KEYS.filter(k=>k!==S.at).map(k=>{
     const mins=estMinutes(S.at,k),dist=Math.round(km(pos(S.at),pos(k)));
     return{code:k,name:AP[k][0],mins,dist};
-  }).filter(c=>c.mins===S.dur).sort((a,b)=>a.dist-b.dist);
-  if($("reachLabel"))$("reachLabel").textContent=`${S.dur}分でいける空港`;
+  }).filter(c=>c.mins>=minDur && c.mins<=maxDur).sort((a,b)=>a.mins-b.mins || a.dist-b.dist);
+  if($("reachLabel"))$("reachLabel").textContent=`${S.dur}分選択（${minDur}〜${maxDur}分）で行ける空港`;
   $("reachCount").textContent=`${within.length}空港`;
   if(!within.length){
-    $("reachCards").innerHTML=`<div class="reach-empty">${S.dur}分ちょうどで行ける空港はありません（時間を変えてみてね）</div>`;
+    $("reachCards").innerHTML=`<div class="reach-empty">${minDur}〜${maxDur}分の範囲で行ける空港がありません（時間を変えてみてね）</div>`;
     return;
   }
   $("reachCards").innerHTML=within.map(c=>{
