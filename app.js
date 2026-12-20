@@ -1,7 +1,7 @@
 (()=>{
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0"),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
 const SEATS=["暗記","問題演習","読解・ノート","レポート・作文"],KEYS=Object.keys(AP);
-let S={at:"HND",to:"CTS",dur:25,seat:0,goal:"",log:[],stamps:{},hm:null,rand:false};
+let S={at:"HND",to:"CTS",dur:25,seat:0,goal:"",log:[],stamps:{},hm:null,rand:false,plateau:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem("sf2")||"{}"))}catch(e){}
 if(!AP[S.at])S.at="HND";
 const save=()=>{try{localStorage.setItem("sf2",JSON.stringify(S))}catch(e){}};
@@ -28,20 +28,22 @@ function km(a,b){
   const h=Math.sin((lat2-lat1)/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin((lon2-lon1)/2)**2;
   return 2*6371*Math.asin(Math.min(1,Math.sqrt(h)));
 }
+function estMinutes(fromKey,toKey){
+  const d=km(pos(fromKey),pos(toKey));
+  return Math.max(15,Math.round(14+d/13));
+}
 
-// 朝・昼は明るく、夕方〜夜は暗くして星と雲海・翼の見え方を切り替える
-// [mapBrightness, mapSaturate, starOp, wingBrightness, skyCss, cloudLight, cloudMid, cloudBase, cloudFrontBase]
 const THEMES=[
-  {h:0,  mb:0.42, ms:0.75, star:0.95, wb:0.35, sky:"linear-gradient(180deg,#020617 0%,#0f172a 55%,#1e293b 100%)", cl:"rgba(148,163,184,.35)", cm:"rgba(71,85,105,.35)", cb:"rgba(15,23,42,.55)", cfb:"rgba(30,41,59,.45)"},
-  {h:5,  mb:0.48, ms:0.80, star:0.75, wb:0.42, sky:"linear-gradient(180deg,#0f172a 0%,#1e3a8a 60%,#475569 100%)", cl:"rgba(186,230,253,.45)", cm:"rgba(100,116,139,.45)", cb:"rgba(30,41,59,.55)", cfb:"rgba(51,65,85,.5)"},
-  {h:6.5,mb:0.92, ms:1.10, star:0.15, wb:0.88, sky:"linear-gradient(180deg,#1d4ed8 0%,#f97316 68%,#fde68a 100%)", cl:"rgba(255,237,213,.92)", cm:"rgba(253,186,116,.78)", cb:"rgba(254,215,170,.72)", cfb:"rgba(255,247,237,.88)"},
-  {h:8.5,mb:1.08, ms:1.15, star:0.00, wb:1.05, sky:"linear-gradient(180deg,#0284c7 0%,#38bdf8 55%,#e0f2fe 100%)", cl:"rgba(255,255,255,.96)", cm:"rgba(224,242,254,.86)", cb:"rgba(240,249,255,.82)", cfb:"rgba(255,255,255,.95)"},
-  {h:12, mb:1.12, ms:1.18, star:0.00, wb:1.08, sky:"linear-gradient(180deg,#0369a1 0%,#38bdf8 52%,#f0f9ff 100%)", cl:"rgba(255,255,255,.98)", cm:"rgba(224,242,254,.88)", cb:"rgba(240,249,255,.85)", cfb:"rgba(255,255,255,.96)"},
-  {h:15.5,mb:1.06,ms:1.12, star:0.00, wb:1.02, sky:"linear-gradient(180deg,#0284c7 0%,#60a5fa 58%,#fef3c7 100%)", cl:"rgba(255,251,235,.95)", cm:"rgba(254,243,199,.82)", cb:"rgba(254,249,195,.78)", cfb:"rgba(255,255,255,.92)"},
-  {h:17.5,mb:0.86,ms:1.22, star:0.12, wb:0.84, sky:"linear-gradient(180deg,#1e1b4b 0%,#c2410c 58%,#fbbf24 100%)", cl:"rgba(254,215,170,.88)", cm:"rgba(251,146,60,.72)", cb:"rgba(124,45,18,.58)", cfb:"rgba(253,186,116,.68)"},
-  {h:19, mb:0.56, ms:0.92, star:0.65, wb:0.48, sky:"linear-gradient(180deg,#090d16 0%,#1e1b4b 58%,#4c1d95 100%)", cl:"rgba(165,180,252,.42)", cm:"rgba(79,70,229,.35)", cb:"rgba(15,23,42,.62)", cfb:"rgba(30,27,75,.52)"},
-  {h:20.5,mb:0.42, ms:0.75, star:0.95, wb:0.35, sky:"linear-gradient(180deg,#020617 0%,#0f172a 55%,#1e293b 100%)", cl:"rgba(148,163,184,.35)", cm:"rgba(71,85,105,.35)", cb:"rgba(15,23,42,.55)", cfb:"rgba(30,41,59,.45)"},
-  {h:24, mb:0.42, ms:0.75, star:0.95, wb:0.35, sky:"linear-gradient(180deg,#020617 0%,#0f172a 55%,#1e293b 100%)", cl:"rgba(148,163,184,.35)", cm:"rgba(71,85,105,.35)", cb:"rgba(15,23,42,.55)", cfb:"rgba(30,41,59,.45)"}
+  {h:0,  mb:0.45, ms:0.80, star:1.00, city:0.95, wb:0.38, dark:true,  sky:"linear-gradient(180deg,#030712 0%,#091326 52%,#111e38 100%)", cl:"rgba(148,163,184,.22)", cm:"rgba(51,65,85,.25)", cb:"rgba(9,13,22,.65)", cfb:"rgba(15,23,42,.55)"},
+  {h:5,  mb:0.55, ms:0.85, star:0.75, city:0.65, wb:0.46, dark:true,  sky:"linear-gradient(180deg,#090d16 0%,#172554 58%,#334155 100%)", cl:"rgba(186,230,253,.38)", cm:"rgba(100,116,139,.40)", cb:"rgba(15,23,42,.55)", cfb:"rgba(30,41,59,.48)"},
+  {h:6.5,mb:0.96, ms:1.10, star:0.12, city:0.15, wb:0.90, dark:false, sky:"linear-gradient(180deg,#1d4ed8 0%,#f97316 68%,#fde68a 100%)", cl:"rgba(255,237,213,.92)", cm:"rgba(253,186,116,.78)", cb:"rgba(254,215,170,.72)", cfb:"rgba(255,247,237,.88)"},
+  {h:8.5,mb:1.08, ms:1.15, star:0.00, city:0.00, wb:1.05, dark:false, sky:"linear-gradient(180deg,#0284c7 0%,#38bdf8 55%,#e0f2fe 100%)", cl:"rgba(255,255,255,.96)", cm:"rgba(224,242,254,.86)", cb:"rgba(240,249,255,.82)", cfb:"rgba(255,255,255,.95)"},
+  {h:12, mb:1.12, ms:1.18, star:0.00, city:0.00, wb:1.08, dark:false, sky:"linear-gradient(180deg,#0369a1 0%,#38bdf8 52%,#f0f9ff 100%)", cl:"rgba(255,255,255,.98)", cm:"rgba(224,242,254,.88)", cb:"rgba(240,249,255,.85)", cfb:"rgba(255,255,255,.96)"},
+  {h:15.5,mb:1.06,ms:1.12, star:0.00, city:0.00, wb:1.02, dark:false, sky:"linear-gradient(180deg,#0284c7 0%,#60a5fa 58%,#fef3c7 100%)", cl:"rgba(255,251,235,.95)", cm:"rgba(254,243,199,.82)", cb:"rgba(254,249,195,.78)", cfb:"rgba(255,255,255,.92)"},
+  {h:17.5,mb:0.88,ms:1.18, star:0.10, city:0.35, wb:0.84, dark:true,  sky:"linear-gradient(180deg,#1e1b4b 0%,#c2410c 58%,#fbbf24 100%)", cl:"rgba(254,215,170,.88)", cm:"rgba(251,146,60,.72)", cb:"rgba(124,45,18,.58)", cfb:"rgba(253,186,116,.68)"},
+  {h:19, mb:0.58, ms:0.88, star:0.70, city:0.78, wb:0.48, dark:true,  sky:"linear-gradient(180deg,#070b14 0%,#172038 58%,#2a2448 100%)", cl:"rgba(165,180,252,.32)", cm:"rgba(55,65,110,.32)", cb:"rgba(15,23,42,.62)", cfb:"rgba(23,31,56,.52)"},
+  {h:20.5,mb:0.45, ms:0.80, star:1.00, city:0.95, wb:0.38, dark:true,  sky:"linear-gradient(180deg,#030712 0%,#091326 52%,#111e38 100%)", cl:"rgba(148,163,184,.22)", cm:"rgba(51,65,85,.25)", cb:"rgba(9,13,22,.65)", cfb:"rgba(15,23,42,.55)"},
+  {h:24, mb:0.45, ms:0.80, star:1.00, city:0.95, wb:0.38, dark:true,  sky:"linear-gradient(180deg,#030712 0%,#091326 52%,#111e38 100%)", cl:"rgba(148,163,184,.22)", cm:"rgba(51,65,85,.25)", cb:"rgba(9,13,22,.65)", cfb:"rgba(15,23,42,.55)"}
 ];
 
 function hourNow(){
@@ -55,77 +57,14 @@ function getTheme(h){
   const t=Math.max(0,Math.min(1,(h-a.h)/(b.h-a.h)));
   const pick=t<.5?a:b;
   return{
-    mb:lerp(a.mb,b.mb,t),
-    ms:lerp(a.ms,b.ms,t),
-    star:lerp(a.star,b.star,t),
-    wb:lerp(a.wb,b.wb,t),
-    sky:pick.sky,
-    cl:pick.cl,
-    cm:pick.cm,
-    cb:pick.cb,
-    cfb:pick.cfb
+    mb:lerp(a.mb,b.mb,t),ms:lerp(a.ms,b.ms,t),star:lerp(a.star,b.star,t),
+    city:lerp(a.city,b.city,t),wb:lerp(a.wb,b.wb,t),dark:pick.dark,
+    sky:pick.sky,cl:pick.cl,cm:pick.cm,cb:pick.cb,cfb:pick.cfb
   };
 }
 
 let F=null,P=null,pure=false,uiTimer,rafId=0,wl,endArm=0,mapReady=false,lastLinePct=-1,lastCamUpdate=0;
-
-const map=new maplibregl.Map({
-  container:"map",
-  style:{
-    version:8,
-    sources:{
-      gsiPhoto:{
-        type:"raster",
-        tiles:["https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"],
-        tileSize:256,
-        maxzoom:18
-      },
-      routeLine:{
-        type:"geojson",
-        data:{type:"FeatureCollection",features:[]}
-      },
-      doneLine:{
-        type:"geojson",
-        data:{type:"FeatureCollection",features:[]}
-      },
-      airportsPt:{
-        type:"geojson",
-        data:{type:"FeatureCollection",features:[]}
-      }
-    },
-    layers:[
-      {id:"gsi-photo-layer",type:"raster",source:"gsiPhoto",paint:{"raster-opacity":1}},
-      {
-        id:"route-line-layer",
-        type:"line",
-        source:"routeLine",
-        paint:{"line-color":"#ffffff","line-width":3,"line-opacity":0.85,"line-dasharray":[2,4]}
-      },
-      {
-        id:"done-line-layer",
-        type:"line",
-        source:"doneLine",
-        paint:{"line-color":"#5b9bff","line-width":5,"line-opacity":0.95}
-      },
-      {
-        id:"airports-layer",
-        type:"circle",
-        source:"airportsPt",
-        paint:{
-          "circle-radius":["get","r"],
-          "circle-color":["get","c"],
-          "circle-stroke-color":"#ffffff",
-          "circle-stroke-width":2,
-          "circle-opacity":0.95
-        }
-      }
-    ]
-  },
-  center:[137.5,35.5],
-  zoom:5.2,
-  pitch:0,
-  bearing:0
-});
+let appleMap=null,useApple=false,appleRouteOverlay=null,appleDoneOverlay=null,appleAnnots=[],applePlaneAnnot=null;
 
 const PLANE_SVG='<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
 const planeEl=document.createElement("div");
@@ -133,53 +72,105 @@ planeEl.className="plane";
 planeEl.style.pointerEvents="none";
 planeEl.style.zIndex="4";
 planeEl.innerHTML=PLANE_SVG;
+
+const map=new maplibregl.Map({
+  container:"map",
+  style:{
+    version:8,
+    sources:{
+      gsiPhoto:{type:"raster",tiles:["https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"],tileSize:256,maxzoom:18},
+      routeLine:{type:"geojson",data:{type:"FeatureCollection",features:[]}},
+      doneLine:{type:"geojson",data:{type:"FeatureCollection",features:[]}},
+      airportsPt:{type:"geojson",data:{type:"FeatureCollection",features:[]}}
+    },
+    layers:[
+      {id:"gsi-photo-layer",type:"raster",source:"gsiPhoto",paint:{"raster-opacity":1,"raster-resampling":"linear"}},
+      {id:"route-line-layer",type:"line",source:"routeLine",paint:{"line-color":"#ffffff","line-width":3,"line-opacity":0.85,"line-dasharray":[2,4]}},
+      {id:"done-line-layer",type:"line",source:"doneLine",paint:{"line-color":"#f59e0b","line-width":5,"line-opacity":0.95}},
+      {id:"airports-layer",type:"circle",source:"airportsPt",paint:{"circle-radius":["get","r"],"circle-color":["get","c"],"circle-stroke-color":"#ffffff","circle-stroke-width":2,"circle-opacity":0.95}}
+    ]
+  },
+  center:[137.5,35.5],zoom:5.2,pitch:0,bearing:0
+});
 const planeMarker=new maplibregl.Marker({element:planeEl}).setLngLat(pos(S.at)).addTo(map);
 
+function toAppleCoords(coords){return coords.map(([lng,lat])=>new window.mapkit.Coordinate(lat,lng))}
+
+function initAppleMaps(){
+  const token=(typeof APPLE_MAPS_TOKEN==="string"?APPLE_MAPS_TOKEN:"").trim();
+  if(!token)return;
+  const host=document.createElement("div");
+  host.id="appleMap";
+  host.className="apple-map-host";
+  host.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:0;";
+  document.body.insertBefore(host,$("map").nextSibling);
+  const script=document.createElement("script");
+  script.src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js";
+  script.crossOrigin="anonymous";
+  script.onload=()=>{
+    if(!window.mapkit)return;
+    window.mapkit.init({authorizationCallback:done=>done(token),language:"ja"});
+    const th=getTheme(hourNow());
+    appleMap=new window.mapkit.Map("appleMap",{
+      center:new window.mapkit.Coordinate(35.5,137.5),
+      showsCompass:window.mapkit.FeatureVisibility.Hidden,
+      showsZoomControl:false,showsMapTypeControl:false,
+      colorScheme:th.dark?window.mapkit.Map.ColorSchemes.Dark:window.mapkit.Map.ColorSchemes.Light
+    });
+    useApple=true;mapReady=true;$("map").style.display="none";
+    styleMk();drawRoute(F?F.from:S.at,F?F.to:S.to);applyLook();if(!F)fit();
+  };
+  document.head.appendChild(script);
+}
+
 function applyLook(){
-  const th=getTheme(hourNow());
-  const st=document.body.style;
+  const th=getTheme(hourNow()),st=document.body.style;
   st.setProperty("--bf",`brightness(${th.mb.toFixed(3)}) saturate(${th.ms.toFixed(3)})`);
   st.setProperty("--star-op",th.star.toFixed(3));
+  st.setProperty("--city-op",th.city.toFixed(3));
   st.setProperty("--wing-filter",`brightness(${th.wb.toFixed(3)})`);
+  st.setProperty("--plateau-op",S.plateau?"0.85":"0.00");
   st.setProperty("--sky-bg",th.sky);
-  st.setProperty("--cloud-light",th.cl);
-  st.setProperty("--cloud-mid",th.cm);
-  st.setProperty("--cloud-base",th.cb);
-  st.setProperty("--cloud-front-base",th.cfb);
+  st.setProperty("--cloud-light",th.cl);st.setProperty("--cloud-mid",th.cm);
+  st.setProperty("--cloud-base",th.cb);st.setProperty("--cloud-front-base",th.cfb);
   const beacon=$("wingBeacon");
-  if(beacon){
-    beacon.setAttribute("opacity",th.star>0.25?"0.95":"0.35");
+  if(beacon)beacon.setAttribute("opacity",th.star>0.25?"0.95":"0.35");
+  if(useApple && appleMap && window.mapkit && window.mapkit.Map && window.mapkit.Map.ColorSchemes){
+    appleMap.colorScheme=th.dark?window.mapkit.Map.ColorSchemes.Dark:window.mapkit.Map.ColorSchemes.Light;
   }
+}
+
+function clearAppleAnnotations(){
+  if(!useApple||!appleMap)return;
+  if(appleAnnots.length){appleMap.removeAnnotations(appleAnnots);appleAnnots=[]}
 }
 
 function styleMk(){
   if(!mapReady)return;
-  const src=map.getSource("airportsPt");
-  if(!src)return;
-  if(F){
-    const pts=[F.from,F.to];
-    src.setData({
-      type:"FeatureCollection",
-      features:pts.map(k=>{
-        const isAt=k===F.from;
-        return{
-          type:"Feature",
-          geometry:{type:"Point",coordinates:pos(k)},
-          properties:{code:k,name:AP[k][0]+"空港",r:9,c:isAt?"#4ade80":"#ffb84d"}
-        };
-      })
+  if(useApple && appleMap){
+    clearAppleAnnotations();
+    const list=F?[F.from,F.to]:KEYS;
+    list.forEach(k=>{
+      const [lng,lat]=pos(k);
+      const isAt=k===S.at||(F&&k===F.from),isTo=k===S.to||(F&&k===F.to);
+      const dot=document.createElement("button");
+      dot.type="button";
+      dot.style.cssText=`padding:2px 6px;border-radius:7px;border:1.5px solid #fff;background:${isAt?"#22c55e":isTo?"#f59e0b":"rgba(15,23,42,.85)"};color:${isTo?"#0b1220":"#fff"};font-weight:800;font-size:11px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.5)`;
+      dot.textContent=`✈ ${k}`;
+      dot.onclick=()=>{if(!F && k!==S.at){S.to=k;save();ui();route()}};
+      appleAnnots.push(new window.mapkit.Annotation(new window.mapkit.Coordinate(lat,lng),()=>dot));
     });
+    appleMap.addAnnotations(appleAnnots);
     return;
   }
+  const src=map.getSource("airportsPt");
+  if(!src)return;
+  const pts=F?[F.from,F.to]:KEYS;
   src.setData({
     type:"FeatureCollection",
-    features:KEYS.map(k=>{
-      const isAt=k===S.at,isTo=k===S.to;
-      return{
-        type:"Feature",
-        geometry:{type:"Point",coordinates:pos(k)},
-        properties:{code:k,name:AP[k][0]+"空港",r:isAt||isTo?9:5,c:isAt?"#4ade80":isTo?"#ffb84d":"#7aa7ff"}
-      };
+    features:pts.map(k=>{
+      const isAt=k===S.at||(F&&k===F.from),isTo=k===S.to||(F&&k===F.to);
+      return{type:"Feature",geometry:{type:"Point",coordinates:pos(k)},properties:{code:k,r:isAt||isTo?9:5,c:isAt?"#22c55e":isTo?"#f59e0b":"#7aa7ff"}};
     })
   });
 }
@@ -189,67 +180,88 @@ function updateDoneLine(a,b,p){
   const q=Math.round(p*100);
   if(q===lastLinePct)return;
   lastLinePct=q;
+  const coords=p>0?Array.from({length:31},(_,i)=>gc(a,b,p*i/30)):[a];
+  if(useApple && appleMap){
+    if(appleDoneOverlay){appleMap.removeOverlay(appleDoneOverlay);appleDoneOverlay=null}
+    if(coords.length>1){
+      appleDoneOverlay=new window.mapkit.PolylineOverlay(toAppleCoords(coords),{style:new window.mapkit.Style({lineWidth:5,strokeColor:"#f59e0b",lineOpacity:0.95})});
+      appleMap.addOverlay(appleDoneOverlay);
+    }
+    return;
+  }
   const doneSrc=map.getSource("doneLine");
-  if(!doneSrc)return;
-  const coords=p>0 ? Array.from({length:31},(_,i)=>gc(a,b,p*i/30)) : [a];
-  doneSrc.setData({
-    type:"FeatureCollection",
-    features:[{type:"Feature",geometry:{type:"LineString",coordinates:coords},properties:{}}]
-  });
+  if(doneSrc)doneSrc.setData({type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"LineString",coordinates:coords},properties:{}}]});
 }
 
 function placePlane(p){
-  const a=pos(F?F.from:S.at),b=pos(F?F.to:S.to);
-  const c=gc(a,b,p);
+  const a=pos(F?F.from:S.at),b=pos(F?F.to:S.to),c=gc(a,b,p);
   const ang=brg(gc(a,b,Math.max(0,p-.005)),gc(a,b,Math.min(1,p+.005)));
-  planeMarker.setLngLat(c);
-  if(planeEl.firstChild){
-    planeEl.firstChild.style.transform=`rotate(${ang.toFixed(1)}deg)`;
+  if(useApple && appleMap){
+    if(applePlaneAnnot)appleMap.removeAnnotation(applePlaneAnnot);
+    const el=document.createElement("div");el.className="plane";
+    el.innerHTML=`<svg viewBox="0 0 24 24" style="transform:rotate(${ang.toFixed(1)}deg)"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>`;
+    applePlaneAnnot=new window.mapkit.Annotation(new window.mapkit.Coordinate(c[1],c[0]),()=>el);
+    appleMap.addAnnotation(applePlaneAnnot);
+  }else{
+    planeMarker.setLngLat(c);
+    if(planeEl.firstChild)planeEl.firstChild.style.transform=`rotate(${ang.toFixed(1)}deg)`;
   }
   updateDoneLine(a,b,p);
 }
 
 function drawRoute(f,t){
   lastLinePct=-1;
-  const a=pos(f),b=pos(t);
-  if(mapReady){
+  const a=pos(f),b=pos(t),pts=Array.from({length:61},(_,i)=>gc(a,b,i/60));
+  if(useApple && appleMap){
+    if(appleRouteOverlay){appleMap.removeOverlay(appleRouteOverlay);appleRouteOverlay=null}
+    appleRouteOverlay=new window.mapkit.PolylineOverlay(toAppleCoords(pts),{style:new window.mapkit.Style({lineWidth:3,strokeColor:"#ffffff",lineOpacity:0.85,lineDash:[2,4]})});
+    appleMap.addOverlay(appleRouteOverlay);
+  }else if(mapReady){
     const routeSrc=map.getSource("routeLine");
-    if(routeSrc){
-      routeSrc.setData({
-        type:"FeatureCollection",
-        features:[{
-          type:"Feature",
-          geometry:{type:"LineString",coordinates:Array.from({length:61},(_,i)=>gc(a,b,i/60))},
-          properties:{}
-        }]
-      });
-    }
+    if(routeSrc)routeSrc.setData({type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"LineString",coordinates:pts},properties:{}}]});
   }
   placePlane(0);
 }
 
-function route(){drawRoute(S.at,S.to);styleMk();fit()}
+function route(){drawRoute(S.at,S.to);styleMk();fit();syncPlateau()}
 
 function fit(){
   if(!mapReady)return;
   const a=pos(S.at),b=pos(S.to);
-  const minLng=Math.min(a[0],b[0]),maxLng=Math.max(a[0],b[0]);
-  const minLat=Math.min(a[1],b[1]),maxLat=Math.max(a[1],b[1]);
-  const w=innerWidth<700;
+  const minLng=Math.min(a[0],b[0]),maxLng=Math.max(a[0],b[0]),minLat=Math.min(a[1],b[1]),maxLat=Math.max(a[1],b[1]),w=innerWidth<700;
+  if(useApple && appleMap){
+    appleMap.setRegionAnimated(new window.mapkit.CoordinateRegion(
+      new window.mapkit.Coordinate((minLat+maxLat)/2-(w?0.8:0),(minLng+maxLng)/2-(w?0:1.2)),
+      new window.mapkit.CoordinateSpan(Math.max(2.5,(maxLat-minLat)*1.45),Math.max(2.5,(maxLng-minLng)*1.45))
+    ),true);
+    return;
+  }
   map.fitBounds([[minLng,minLat],[maxLng,maxLat]],{
-    padding:{
-      top:w?40:50,
-      bottom:w?Math.min($("panel").offsetHeight,innerHeight*.58)+30:50,
-      left:w?35:430,
-      right:w?35:50
-    },
-    maxZoom:7.5,
-    duration:600
+    padding:{top:w?40:50,bottom:w?Math.min($("panel").offsetHeight,innerHeight*.58)+30:50,left:w?35:430,right:w?35:50},
+    maxZoom:7.5,duration:600
   });
 }
 
 function applyTod(){applyLook()}
-function cls(){document.body.className=[F&&"flying",pure&&"pure",F&&F.win&&"win",F&&F.hid&&!F.rev&&"mystery"].filter(Boolean).join(" ")}
+
+function syncPlateau(){
+  const enabled=Boolean(S.plateau);
+  document.body.classList.toggle("plateau-mode",enabled);
+  const frame=$("plateauFrame"),link=$("openPlateauExternal"),pfRoute=$("pfRoute"),pfInfo=$("pfInfo");
+  const fCode=F?F.from:S.at,tCode=F?F.to:S.to;
+  if(pfRoute)pfRoute.textContent=`${AP[fCode][0]}（${fCode}） → ${AP[tCode][0]}（${tCode}）`;
+  if(pfInfo)pfInfo.textContent=F&&F.win
+    ?"キャビン窓越しの3D都市モデルビュー（日照・高度・なめらかな揺れと連動）"
+    :"上空からの3D都市モデルビュー（建物の輪郭・都市構造とフライト進捗に連動）";
+  const baseUrl=(typeof PLATEAU_VIEW_URL==="string"&&PLATEAU_VIEW_URL.trim())?PLATEAU_VIEW_URL.trim():"https://plateauview.mlit.go.jp/";
+  if(link)link.href=baseUrl;
+  if(frame && enabled && !frame.dataset.loaded){
+    frame.dataset.loaded="1";
+    frame.src=baseUrl;
+  }
+}
+
+function cls(){document.body.className=[F&&"flying",pure&&"pure",F&&F.win&&"win",F&&F.hid&&!F.rev&&"mystery",S.plateau&&"plateau-mode"].filter(Boolean).join(" ");syncPlateau()}
 
 map.on("zoomstart",()=>{if(F&&!F.busy)F.pin=true});
 map.on("zoomend",()=>{if(F&&!F.busy&&F.pin){F.pin=false;F.zb=Math.max(5.5,Math.min(12,F.zb+map.getZoom()-F.lz))}});
@@ -259,54 +271,75 @@ function cam(p,force=false){
   const now=performance.now();
   if(!force && now-lastCamUpdate<180)return;
   lastCamUpdate=now;
-
   const a=pos(F.from),b=pos(F.to),c=gc(a,b,p);
   let z=F.zb;
-  if(p<.05)z+=1.2*(1-p/.05);
-  else if(p>.95)z+=1.2*((p-.95)/.05);
+  if(p<.05)z+=1.2*(1-p/.05);else if(p>.95)z+=1.2*((p-.95)/.05);
   z=Math.max(5.5,Math.min(12,z));
-
+  if(useApple && appleMap){
+    const span=Math.max(0.6,Math.min(8,48/Math.pow(2,z-5)));
+    appleMap.setRegionAnimated(new window.mapkit.CoordinateRegion(new window.mapkit.Coordinate(c[1],c[0]),new window.mapkit.CoordinateSpan(span,span)),true);
+    return;
+  }
   const heading=F.win?brg(gc(a,b,Math.max(0,p-.01)),gc(a,b,Math.min(1,p+.01))):0;
-  F.busy=true;
-  F.lz=z;
-  map.easeTo({
-    center:c,
-    zoom:z,
-    pitch:F.win?42:0,
-    bearing:heading,
-    duration:220,
-    easing:x=>x
-  });
+  F.busy=true;F.lz=z;
+  map.easeTo({center:c,zoom:z,pitch:F.win?42:0,bearing:heading,duration:220,easing:x=>x});
   F.busy=false;
 }
 
 map.on("click","airports-layer",e=>{
-  const feat=e.features && e.features[0];
-  const k=feat && feat.properties && feat.properties.code;
-  if(k && !F && k!==S.at){
-    S.to=k;save();ui();route();
-  }
+  const feat=e.features && e.features[0],k=feat && feat.properties && feat.properties.code;
+  if(k && !F && k!==S.at){S.to=k;save();ui();route()}
 });
 
 map.on("load",()=>{
-  mapReady=true;
-  styleMk();
-  drawRoute(F?F.from:S.at,F?F.to:S.to);
-  applyLook();
-  if(!F)fit();
+  if(useApple)return;
+  mapReady=true;styleMk();drawRoute(F?F.from:S.at,F?F.to:S.to);applyLook();if(!F)fit();
 });
+
+function renderReachableCards(){
+  const candidates=KEYS.filter(k=>k!==S.at).map(k=>{
+    const mins=estMinutes(S.at,k);
+    const dist=Math.round(km(pos(S.at),pos(k)));
+    return{code:k,name:AP[k][0],mins,dist};
+  }).sort((a,b)=>a.mins-b.mins);
+
+  let within=candidates.filter(c=>c.mins<=S.dur+5);
+  if(within.length<4)within=candidates.slice(0,6);
+  $("reachCount").textContent=`${within.length}空港`;
+  $("reachCards").innerHTML=within.map(c=>{
+    const active=!S.rand && S.to===c.code;
+    return `<button type="button" class="reach-card ${active?"on":""}" data-to="${c.code}">
+      <div class="reach-top"><span class="reach-badge">✈ ${c.code}</span><span class="reach-sub">${c.mins}m</span></div>
+      <span class="reach-name">${c.name}</span>
+      <span class="reach-sub">${c.dist.toLocaleString()} km</span>
+    </button>`;
+  }).join("");
+}
+
+$("reachCards").onclick=e=>{
+  const btn=e.target.closest("[data-to]");
+  if(!btn)return;
+  S.rand=false;S.to=btn.dataset.to;
+  save();ui();route();
+};
 
 function opts(){
   const o=KEYS.map(k=>`<option value="${k}">${AP[k][0]}（${k}）</option>`).join("");
   $("from").innerHTML=o;$("to").innerHTML=o;
-  $("seats").innerHTML=SEATS.map((s,i)=>`<button data-s="${i}">${s}</button>`).join("");
+  $("seats").innerHTML=SEATS.map((s,i)=>`<button type="button" data-s="${i}">${s}</button>`).join("");
   $("goal").value=S.goal;
 }
+
 function ui(){
   if(S.to===S.at)S.to=KEYS.find(k=>k!==S.at);
-  $("from").value=S.at;$("to").value=S.to;$("to").disabled=S.rand;$("rand").checked=S.rand;
-  $("info").textContent=(S.rand?"行き先は着陸まで秘密です":`約${Math.round(km(pos(S.at),pos(S.to))).toLocaleString()} km`)+` ・ 到着予定 ${hm(new Date(Date.now()+S.dur*6e4))}${S.rand?"":"　※地図の空港タップでも目的地を変更できます"}`;
+  $("from").value=S.at;$("to").value=S.to;$("to").disabled=S.rand;$("rand").checked=S.rand;$("usePlateau").checked=Boolean(S.plateau);syncPlateau();
   $("dur").value=S.dur;$("dur").style.setProperty("--p",(S.dur-5)/175*100+"%");$("durTxt").textContent=S.dur+"分";
+  const pulse=$("rangePulse");
+  if(pulse){
+    const scale=Math.max(0.45,Math.min(1.25,0.45+(S.dur-5)/175*0.8));
+    pulse.style.transform=`scale(${scale.toFixed(2)})`;
+  }
+  renderReachableCards();
   document.querySelectorAll("#pre button").forEach(b=>b.classList.toggle("on",+b.dataset.d===S.dur));
   document.querySelectorAll("#seats button").forEach(b=>b.classList.toggle("on",+b.dataset.s===S.seat));
   const nd=new Date(),m=S.hm==null?nd.getHours()*60+Math.floor(nd.getMinutes()/15)*15:S.hm,tx=pad(Math.floor(m/60))+":"+pad(m%60)+(S.hm==null?"（今）":"");
@@ -314,9 +347,11 @@ function ui(){
   const t=new Date().toDateString(),tot=S.log.reduce((a,l)=>a+l.min,0);
   $("sToday").textContent=S.log.filter(l=>l.d===t).reduce((a,l)=>a+l.min,0);$("sCount").textContent=S.log.length;$("sHours").textContent=(tot/60).toFixed(1);
 }
+
 $("from").onchange=e=>{S.at=e.target.value;save();ui();route()};
 $("to").onchange=e=>{S.to=e.target.value;save();ui();route()};
 $("rand").onchange=e=>{S.rand=e.target.checked;save();ui()};
+$("usePlateau").onchange=e=>{S.plateau=e.target.checked;save();ui();applyLook();cls()};
 $("dur").oninput=e=>{S.dur=+e.target.value;save();ui()};
 $("pre").onclick=e=>{if(e.target.dataset.d){S.dur=+e.target.dataset.d;save();ui()}};
 $("seats").onclick=e=>{if(e.target.dataset.s){S.seat=+e.target.dataset.s;save();ui()}};
@@ -325,17 +360,60 @@ $("hr").oninput=e=>setHm(+e.target.value);$("hr2").oninput=e=>setHm(+e.target.va
 $("hrp").onclick=e=>{if(e.target.dataset.h)setHm(+e.target.dataset.h)};
 $("goal").oninput=e=>{S.goal=e.target.value;save()};
 
+function setTearProgress(val){
+  const v=Math.max(0,Math.min(100,+val||0));
+  const t=v/100;
+  $("tearRange").value=v;
+  $("tearFill").style.width=v+"%";
+  $("ticket").classList.toggle("tearing",v>0 && v<100);
+  const st=$("ticketStub").style;
+  st.setProperty("--tear-x",(t*54).toFixed(1)+"px");
+  st.setProperty("--tear-y",(t*14).toFixed(1)+"px");
+  st.setProperty("--tear-r",(t*4.5).toFixed(2)+"deg");
+  $("tearLabel").textContent=v>=78?"離すと離陸します！":"右へスライドして切り離し（"+v+"%）";
+  if(v>=85){
+    completeTearAndTakeoff();
+  }
+}
+
+let tearingDone=false;
+function completeTearAndTakeoff(){
+  if(tearingDone)return;
+  tearingDone=true;
+  $("tearRange").value=100;
+  $("tearFill").style.width="100%";
+  $("tearLabel").textContent="搭乗券を切り離しました！離陸します…";
+  $("ticket").classList.remove("tearing");
+  $("ticket").classList.add("torn");
+  setTimeout(start,650);
+}
+
+$("tearRange").oninput=e=>setTearProgress(e.target.value);
+$("tearRange").onchange=e=>{if(+e.target.value<85)setTearProgress(0)};
+$("tear").onclick=completeTearAndTakeoff;
+
 function showPass(){
+  tearingDone=false;
+  $("ticket").classList.remove("torn","tearing");
+  setTearProgress(0);
   const others=KEYS.filter(k=>k!==S.at),to=S.rand?others[Math.floor(Math.random()*others.length)]:S.to;
   P={from:S.at,to,hid:S.rand};
-  const seat=(8+Math.floor(Math.random()*30))+"ABCD"[S.seat];
-  $("pF").textContent=P.from;$("pFn").textContent=AP[P.from][0];$("pT").textContent=P.hid?"???":P.to;$("pTn").textContent=P.hid?"おまかせ":AP[P.to][0];
-  $("pMeta").innerHTML=`<div><small>FLIGHT</small>SF${100+Math.floor(Math.random()*900)}</div><div><small>SEAT</small>${seat}</div><div><small>時間</small>${S.dur}分</div><div><small>到着予定</small>${hm(new Date(Date.now()+S.dur*6e4))}</div>`;
-  $("pSeat").innerHTML=`<small>${SEATS[S.seat]}</small><b style="font-size:1.8rem">${seat}</b>`;
-  $("landed").classList.add("hide");$("ticket").classList.remove("tear");$("pass").classList.remove("hide");
+  const seatNum=pad(1+Math.floor(Math.random()*28))+"ABCD"[S.seat];
+  const dist=Math.round(km(pos(P.from),pos(P.to)));
+  const now=new Date();
+  const dateStr=`${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())}`;
+
+  $("pF").textContent=P.from;$("pFn").textContent=AP[P.from][0];
+  $("pT").textContent=P.hid?"???":P.to;$("pTn").textContent=P.hid?"おまかせ":AP[P.to][0];
+  $("pDur").textContent=S.dur+"m";
+  $("pSeatVal").textContent=seatNum;
+  $("pDistVal").textContent=dist.toLocaleString()+" km";
+  $("pBoardVal").textContent="今";
+  $("pDateVal").textContent=dateStr;
+
+  $("landed").classList.add("hide");$("pass").classList.remove("hide");
 }
 $("board").onclick=showPass;$("again").onclick=showPass;$("pBack").onclick=()=>$("pass").classList.add("hide");
-$("tear").onclick=()=>{$("ticket").classList.add("tear");setTimeout(start,900)};
 
 let AC,gain,on=false;
 function sound(v){try{
@@ -350,37 +428,46 @@ function chime(){try{AC=AC||new AudioContext();[660,880,1100].forEach((f,i)=>{co
 const el=()=>F.acc+(F.run?Date.now()-F.t0:0);
 const routeTxt=()=>F.hid&&!F.rev?"行き先は着陸まで秘密 ・ "+SEATS[F.seat]:`${AP[F.from][0]} → ${AP[F.to][0]} ・ ${SEATS[F.seat]}`;
 
+function updateRealisticCabinMotion(elapsedMs,p){
+  const phaseFactor=p<.08||p>.92?1.35:0.75;
+  const gust=0.65+0.35*Math.sin(elapsedMs/6200);
+  const swayX=Math.sin(elapsedMs/1700)*2.4*phaseFactor*gust;
+  const swayY=Math.cos(elapsedMs/1250)*3.2*phaseFactor*gust;
+  const swayR=Math.sin(elapsedMs/2600)*0.42*phaseFactor*gust;
+  const wingBob=Math.cos(elapsedMs/1150)*4.8*phaseFactor*gust;
+  const wingRoll=Math.sin(elapsedMs/2400)*0.55*phaseFactor*gust;
+
+  const st=document.body.style;
+  st.setProperty("--sway-x",swayX.toFixed(2)+"px");
+  st.setProperty("--sway-y",swayY.toFixed(2)+"px");
+  st.setProperty("--sway-r",swayR.toFixed(2)+"deg");
+  st.setProperty("--wing-bob",wingBob.toFixed(2)+"px");
+  st.setProperty("--wing-roll",wingRoll.toFixed(2)+"deg");
+  st.setProperty("--plateau-x",(swayX*2.4).toFixed(2)+"px");
+  st.setProperty("--plateau-y",(swayY*2.4).toFixed(2)+"px");
+}
+
 function frameLoop(){
   if(!F)return;
   const e=el(),p=Math.min(1,e/F.total);
   if(F.hid&&!F.rev&&p>.9){F.rev=true;$("route").textContent=routeTxt();cls()}
   placePlane(p);
   cam(p);
-  if(F.win){
-    const bob=Math.sin(e/900)*4;
-    document.body.style.setProperty("--wing-bob",bob.toFixed(1)+"px");
-  }
-  if(p>=1){
-    land();
-    return;
-  }
+  if(F.win)updateRealisticCabinMotion(e,p);
+  if(p>=1){land();return}
   rafId=requestAnimationFrame(frameLoop);
 }
 
 function start(){
   F={from:P.from,to:P.to,hid:P.hid,rev:false,total:S.dur*6e4,acc:0,t0:Date.now(),run:true,seat:S.seat,goal:S.goal,min:S.dur,win:true,zb:7.2,pin:false};
   lastCamUpdate=0;
-  $("pass").classList.add("hide");pure=false;map.dragPan.disable();
-  drawRoute(F.from,F.to);styleMk();cls();applyTod();map.resize();
+  $("pass").classList.add("hide");pure=false;if(!useApple)map.dragPan.disable();
+  drawRoute(F.from,F.to);styleMk();cls();applyTod();if(!useApple)map.resize();
   $("route").textContent=routeTxt();$("goalTxt").textContent=F.goal?"目標：「"+F.goal+"」":"";
   $("bWin").textContent=F.win?"地図表示":"窓表示";$("bPause").textContent="一時停止";$("bEnd").textContent="終了";
   try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>wl=l).catch(()=>{})}catch(e){}
-  clearInterval(uiTimer);
-  uiTimer=setInterval(tickUi,250);
-  tickUi();
-  cam(0,true);
-  cancelAnimationFrame(rafId);
-  rafId=requestAnimationFrame(frameLoop);
+  clearInterval(uiTimer);uiTimer=setInterval(tickUi,250);tickUi();cam(0,true);
+  cancelAnimationFrame(rafId);rafId=requestAnimationFrame(frameLoop);
 }
 
 function tickUi(){
@@ -394,18 +481,15 @@ function tickUi(){
 }
 
 function stop(){
-  clearInterval(uiTimer);
-  cancelAnimationFrame(rafId);
+  clearInterval(uiTimer);cancelAnimationFrame(rafId);
   try{wl&&wl.release()}catch(e){}
-  sound(false);
-  document.title="StudyFlight";
+  sound(false);document.title="StudyFlight";
 }
 
 function cleanup(){
   F=null;pure=false;cls();
-  map.dragPan.enable();
-  map.setPitch(0);map.setBearing(0);
-  styleMk();applyTod();map.resize();ui();route();
+  if(!useApple){map.dragPan.enable();map.setPitch(0);map.setBearing(0);map.resize()}
+  styleMk();applyTod();ui();route();
 }
 
 function land(){
@@ -433,7 +517,7 @@ $("bEnd").onclick=()=>{
 $("bPure").onclick=e=>{e.stopPropagation();pure=!pure;cls()};
 $("bWin").onclick=()=>{
   if(!F)return;
-  F.win=!F.win;F.zb=F.win?8.2:7.2;cls();map.resize();
+  F.win=!F.win;F.zb=F.win?8.2:7.2;cls();if(!useApple)map.resize();
   $("bWin").textContent=F.win?"地図表示":"窓表示";
   cam(Math.min(1,el()/F.total),true);
 };
@@ -451,5 +535,5 @@ $("openLog").onclick=()=>{
   $("logv").classList.remove("hide")};
 $("logX").onclick=()=>$("logv").classList.add("hide");
 
-opts();ui();route();
+opts();ui();route();initAppleMaps();
 })();

@@ -3,14 +3,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>StudyFlight</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=11">
 </head><body>
 <div id="map"></div>
+<div id="rangeOverlay" aria-hidden="true"><div id="rangePulse"></div></div>
 
-<!-- 窓の向こうの空・雲・星・翼・エンジン演出 -->
+<!-- 窓の向こうの空・雲・星・夜景・翼・PLATEAU 3D都市モデル演出 -->
 <div id="skyScene" aria-hidden="true">
   <div id="skyGrad"></div>
   <div id="starField"></div>
+  <div id="cityNightGlow"></div>
+  <div id="plateauCityLayer"></div>
   <div id="cloudLayerBack"></div>
   <div id="cloudLayerFront"></div>
   <svg id="wingScene" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
@@ -28,79 +31,145 @@
         <stop offset="0%" stop-color="#38bdf8"/>
         <stop offset="100%" stop-color="#0f172a"/>
       </linearGradient>
-      <linearGradient id="engineNacelleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#e2e8f0"/>
-        <stop offset="55%" stop-color="#64748b"/>
-        <stop offset="100%" stop-color="#1e293b"/>
-      </linearGradient>
     </defs>
-
-    <!-- 主翼とウイングレット（右側手前〜奥へ伸びる大型機の翼） -->
     <g id="wingGroup">
-      <!-- 主翼本体 -->
       <path d="M 520 515 L 1220 265 L 1220 355 L 615 585 Z" fill="url(#wingTopGrad)" stroke="rgba(15,23,42,.35)" stroke-width="1.5"/>
-      <!-- 主翼前縁のハイライト -->
       <path d="M 520 515 L 1220 265 L 1220 274 L 526 522 Z" fill="url(#wingEdgeGrad)"/>
-      <!-- フラップフェアリング（翼下のカヌー状カバー） -->
       <path d="M 730 520 L 825 492 L 832 508 L 736 534 Z" fill="#475569" opacity=".88"/>
       <path d="M 915 452 L 1005 426 L 1012 440 L 921 465 Z" fill="#475569" opacity=".88"/>
-      <!-- ウイングレット（翼端の立ち上がり） -->
       <path d="M 1110 278 L 1175 118 L 1208 124 L 1168 286 Z" fill="url(#wingletGrad)" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
-      <!-- 翼端灯（夜間・夕方にほのかに光る） -->
       <circle id="wingBeacon" cx="1174" cy="122" r="5" fill="#fff7ed" opacity="0.75"/>
     </g>
-
-    <!-- エンジンナセル（右下手前） -->
-    <g id="engineGroup">
-      <path d="M 790 650 Q 825 545 965 538 L 1220 538 L 1220 725 L 790 725 Z" fill="url(#engineNacelleGrad)" stroke="rgba(15,23,42,.45)" stroke-width="2"/>
-      <ellipse cx="870" cy="635" rx="48" ry="82" transform="rotate(-14 870 635)" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/>
-      <ellipse cx="876" cy="636" rx="34" ry="62" transform="rotate(-14 876 636)" fill="#1e293b"/>
-    </g>
   </svg>
+</div>
+
+<!-- PLATEAU VIEW 埋め込み/連携レイヤー（空からの景色・窓からの景色と連動） -->
+<div id="plateauLayer" class="hide" aria-label="PLATEAU VIEW 3D都市モデル">
+  <iframe id="plateauFrame" title="PLATEAU VIEW" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <div id="plateauFallback" class="plateau-fallback">
+    <div class="pf-badge">PLATEAU 3D都市モデル</div>
+    <div id="pfRoute" class="pf-route">東京 → 新千歳</div>
+    <div id="pfInfo" class="pf-info">建物の輪郭・日照・高度感を活かした3D都市フライトビュー</div>
+    <div class="pf-actions">
+      <a id="openPlateauExternal" href="https://plateauview.mlit.go.jp/" target="_blank" rel="noopener noreferrer" class="pf-link">PLATEAU VIEW を開く ↗</a>
+    </div>
+  </div>
 </div>
 
 <div id="tint"></div>
 <div class="shade"></div>
 <div id="haze"></div>
 
-<!-- 大型旅客機の窓枠（立体フレーム＋シェード＋窓柱） -->
+<!-- リアルな旅客機キャビン窓枠（楕円フレーム・内壁・サンシェード・自然揺れ連動） -->
 <div id="cabinWindow" aria-hidden="true">
-  <div class="win-pillar win-pillar-left"></div>
-  <div class="win-bezel">
-    <div class="win-shade"></div>
-    <div class="win-inner-rim"></div>
+  <div id="cabinSwayBox">
+    <div class="cabin-wall"></div>
+    <div class="cabin-oval-frame">
+      <div class="cabin-oval-shade"></div>
+      <div class="cabin-oval-rim"></div>
+    </div>
   </div>
-  <div class="win-pillar win-pillar-right"></div>
 </div>
 
 <section id="panel" class="glass">
-  <h1>✈ StudyFlight</h1>
+  <div class="top-bar">
+    <h1>✈ StudyFlight</h1>
+    <button id="openLog" class="mini-btn" type="button">📒 ログ</button>
+  </div>
+
   <div class="two">
-    <label>現在地<select id="from"></select></label>
+    <label>出発地<select id="from"></select></label>
     <label>目的地<select id="to"></select></label>
   </div>
   <label class="chk"><input type="checkbox" id="rand"> おまかせルート（行き先は着陸まで秘密）</label>
-  <p id="info" class="mute"></p>
-  <div class="lbl">フライト時間 <b id="durTxt"></b></div>
-  <input type="range" id="dur" min="5" max="180" step="5">
-  <div class="chips" id="pre"><button data-d="25">25分</button><button data-d="50">50分</button><button data-d="90">90分</button></div>
+  <label class="chk"><input type="checkbox" id="usePlateau"> PLATEAU 3Dビューを使う（窓・空）</label>
+
+  <!-- 時間スケール目盛り＋到達可能空港カード -->
+  <div class="ruler-box">
+    <div class="ruler-head">
+      <span>フライト時間</span>
+      <b id="durTxt">25分</b>
+    </div>
+    <div class="ruler-ticks" aria-hidden="true">
+      <span>15m</span><span>25m</span><span>40m</span><span>60m</span><span>90m+</span>
+    </div>
+    <input type="range" id="dur" min="5" max="180" step="5">
+    <div class="chips" id="pre">
+      <button type="button" data-d="25">25分</button>
+      <button type="button" data-d="40">40分</button>
+      <button type="button" data-d="50">50分</button>
+      <button type="button" data-d="90">90分</button>
+    </div>
+    <div class="reach-head">
+      <span>この時間で行ける候補</span>
+      <span id="reachCount" class="mute"></span>
+    </div>
+    <div id="reachCards" class="reach-cards"></div>
+  </div>
+
   <div class="lbl">勉強の種類</div><div class="chips" id="seats"></div>
   <div class="lbl">窓の外の時刻 <b id="hrTxt"></b></div><input type="range" id="hr" min="0" max="1439" step="15">
-  <div class="chips" id="hrp"><button id="hrNow">今の時刻</button><button data-h="390">朝</button><button data-h="720">昼</button><button data-h="1060">夕方</button><button data-h="1380">夜</button></div>
+  <div class="chips" id="hrp">
+    <button type="button" id="hrNow">今の時刻</button>
+    <button type="button" data-h="390">朝</button>
+    <button type="button" data-h="720">昼</button>
+    <button type="button" data-h="1060">夕方</button>
+    <button type="button" data-h="1380">夜</button>
+  </div>
   <input id="goal" type="text" maxlength="40" placeholder="今回やること（例：英単語 Unit5）">
-  <button id="board" class="btn">搭乗券を受け取る</button>
-  <button id="openLog" class="btn ghost">📒 フライトログ・スタンプ</button>
-  <div class="stats"><div><b id="sToday">0</b><span>今日(分)</span></div><div><b id="sCount">0</b><span>フライト</span></div><div><b id="sHours">0</b><span>累計(時間)</span></div></div>
+  <button id="board" class="btn" type="button">搭乗券を発行する</button>
+  <div class="stats">
+    <div><b id="sToday">0</b><span>今日(分)</span></div>
+    <div><b id="sCount">0</b><span>フライト</span></div>
+    <div><b id="sHours">0</b><span>累計(時間)</span></div>
+  </div>
 </section>
 
+<!-- 搭乗券＋スライド切り離しアニメーション -->
 <div id="pass" class="hide">
-  <div class="ticket" id="ticket">
-    <div class="main"><small>STUDYFLIGHT ・ BOARDING PASS</small>
-      <div class="rt"><div><b id="pF"></b><span id="pFn"></span></div><div class="ar">✈</div><div style="text-align:right"><b id="pT"></b><span id="pTn"></span></div></div>
-      <div class="mt" id="pMeta"></div></div>
-    <div class="stub"><div id="pSeat"></div><div class="code"></div><button id="tear" class="btn">ちぎって離陸</button></div>
+  <div class="ticket-stage">
+    <div class="ticket" id="ticket">
+      <div class="ticket-top">
+        <div class="ticket-route">
+          <div class="airport-col">
+            <b id="pF">NRT</b>
+            <span id="pFn">成田</span>
+          </div>
+          <div class="flight-mid">
+            <span id="pDur">31m</span>
+            <div class="ar">✈</div>
+          </div>
+          <div class="airport-col right">
+            <b id="pT">MYE</b>
+            <span id="pTn">三宅島</span>
+          </div>
+        </div>
+        <div class="ticket-grid">
+          <div><small>席</small><b id="pSeatVal">01A</b></div>
+          <div class="right"><small>距離</small><b id="pDistVal">202 km</b></div>
+          <div><small>搭乗</small><b id="pBoardVal">今</b></div>
+          <div class="right"><small>日付</small><b id="pDateVal">2026/12/20</b></div>
+        </div>
+      </div>
+
+      <div class="tear-seam" aria-hidden="true"><span></span></div>
+
+      <div class="ticket-stub" id="ticketStub">
+        <div class="barcode" aria-hidden="true"></div>
+        <div class="stub-hint">右へスライドして切り離す</div>
+      </div>
+    </div>
+
+    <div class="slide-tear-control">
+      <div class="slide-track" id="tearTrack">
+        <div class="slide-fill" id="tearFill"></div>
+        <span class="slide-label" id="tearLabel">スライダーを引くか、押してチェックイン</span>
+        <input type="range" id="tearRange" min="0" max="100" value="0" aria-label="搭乗券を切り離す">
+      </div>
+      <button id="tear" class="btn" type="button">チェックインして離陸</button>
+    </div>
   </div>
-  <button id="pBack" class="btn ghost" style="width:200px">戻る</button>
+  <button id="pBack" class="btn ghost" style="width:200px" type="button">戻る</button>
 </div>
 
 <section id="hud" class="glass">
@@ -109,24 +178,27 @@
   <div class="mute"><span id="phase"></span> ・ 到着予定 <span id="eta"></span> ・ <span id="pct"></span></div>
 </section>
 <div id="ctl">
-  <button id="bWin">窓表示</button><button id="bZm">－</button><button id="bZp">＋</button><input type="range" id="hr2" min="0" max="1439" step="15"><span id="hrTxt2"></span>
-  <button id="bPause">一時停止</button><button id="bSound">環境音 OFF</button><input type="range" id="vol" min="0" max="100" value="40">
-  <button id="bPure">ピュア</button><button id="bEnd">終了</button>
+  <button id="bWin" type="button">窓表示</button><button id="bZm" type="button">－</button><button id="bZp" type="button">＋</button>
+  <input type="range" id="hr2" min="0" max="1439" step="15"><span id="hrTxt2"></span>
+  <button id="bPause" type="button">一時停止</button><button id="bSound" type="button">環境音 OFF</button>
+  <input type="range" id="vol" min="0" max="100" value="40">
+  <button id="bPure" type="button">ピュア</button><button id="bEnd" type="button">終了</button>
 </div>
 
 <section id="landed" class="glass hide">
   <div style="font-size:3rem">🛬</div><h2>着陸しました</h2>
   <p id="landInfo"></p><p id="landStamp"></p><p class="mute">到着した空港を保存しました。次回はここから出発します。</p>
-  <button id="again" class="btn">折り返し便の搭乗券へ</button><button id="toHome" class="btn ghost">ホームへ</button>
+  <button id="again" class="btn" type="button">折り返し便の搭乗券へ</button>
+  <button id="toHome" class="btn ghost" type="button">ホームへ</button>
 </section>
 
 <section id="logv" class="glass hide">
-  <button id="logX" class="x">✕</button><h2>フライトログ</h2>
+  <button id="logX" class="x" type="button">✕</button><h2>フライトログ</h2>
   <div class="stats"><div><b id="lMiles">0</b><span>マイル</span></div><div><b id="lCnt">0</b><span>フライト</span></div><div><b id="lSt">0</b><span>スタンプ</span></div></div>
   <h3>到着スタンプ</h3><div id="stamps"></div>
   <h3>履歴（最新20件）</h3><ul id="logList"></ul>
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="config.js"></script><script src="airports.js"></script><script src="app.js?v=7"></script>
+<script src="config.js?v=11"></script><script src="airports.js"></script><script src="app.js?v=11"></script>
 </body></html>
