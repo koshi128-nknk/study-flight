@@ -1,22 +1,22 @@
-:root{--mute:#b8c6e8;--acc:#5b9bff;--glass:rgba(10,20,48,.6);--line:rgba(255,255,255,.18)}
+:root{--mute:#cbd5e1;--acc:#5b9bff;--glass:rgba(10,20,48,.62);--line:rgba(255,255,255,.2)}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;color:#fff;background:#0b1736;overflow:hidden}
-#map{position:fixed;inset:0;width:100%;height:100%;z-index:0;background:#0b1736;filter:var(--bf,none)}
-.shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(5,10,30,.55)),linear-gradient(rgba(5,10,30,.3),transparent 25%,transparent 65%,rgba(5,10,30,.45))}
-.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 44px rgba(0,0,0,.45)}
+body{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;color:#fff;background:#1e3a5f;overflow:hidden}
+#map{position:fixed;inset:0;width:100%;height:100%;z-index:0;background:#1e3a5f;filter:var(--bf,none);transition:opacity .45s ease}
+.shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(5,10,30,.28))}
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 44px rgba(0,0,0,.42)}
 .mute{color:var(--mute);font-size:.88rem}.hide{display:none!important}
 h1{font-size:1.25rem;margin:0 0 10px}
 #panel{position:fixed;z-index:5;left:16px;bottom:max(16px,env(safe-area-inset-bottom));width:380px;max-height:calc(100% - 32px);overflow:auto;padding:16px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{font-size:.75rem;color:var(--mute);font-weight:700}
-select,input[type=text]{width:100%;margin-top:4px;padding:10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit}
+select,input[type=text]{width:100%;margin-top:4px;padding:10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;font:inherit}
 select option{color:#000}
 .lbl{margin:12px 0 6px;font-size:.8rem;color:var(--mute);font-weight:700}.lbl b{float:right;color:#fff;font-size:1.3rem}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:8px;outline:0;background:linear-gradient(90deg,var(--acc) var(--p,10%),rgba(255,255,255,.2) var(--p,10%))}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:8px;outline:0;background:linear-gradient(90deg,var(--acc) var(--p,10%),rgba(255,255,255,.22) var(--p,10%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(91,155,255,.35),0 2px 8px #000}
 input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(91,155,255,.35)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chips button,#ctl button{border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.chips button,#ctl button{border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer}
 .chips button.on{background:var(--acc);border-color:var(--acc);font-weight:700}
 #goal{margin:12px 0}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;margin-top:8px;background:linear-gradient(135deg,#4d8dff,#7b6bff);color:#fff;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;box-shadow:0 6px 20px rgba(77,141,255,.45)}
@@ -30,7 +30,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 #ctl button{background:var(--glass);backdrop-filter:blur(14px)}#ctl input{width:90px}
 body:not(.flying) #hud,body:not(.flying) #ctl{display:none}
 body.flying #panel{display:none}
-body.pure #map{filter:brightness(.25)}body.pure #ctl>:not(#bPure),body.pure .bar,body.pure #goalTxt,body.pure #route{display:none}
+body.pure #map{filter:brightness(.4)}body.pure #ctl>:not(#bPure),body.pure .bar,body.pure #goalTxt,body.pure #route{display:none}
 #landed{position:fixed;z-index:9;top:50%;left:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 24px));padding:24px;text-align:center}
 #landed h2{margin:4px 0}
 .plane{z-index:4;pointer-events:none}
@@ -38,12 +38,140 @@ body.pure #map{filter:brightness(.25)}body.pure #ctl>:not(#bPure),body.pure .bar
 .maplibregl-ctrl-attrib{font-size:9px;opacity:.7}
 @media(max-width:700px){#panel{left:8px;right:8px;width:auto;max-height:62%}}
 
-/* ===== v5: 時刻連動の昼夜・宇宙演出となめらかな機体表示 ===== */
 .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:.85rem;color:#fff;font-weight:400}
-#tint,#haze,#frame{position:fixed;inset:0;pointer-events:none;display:none}
+#tint,#haze{position:fixed;inset:0;pointer-events:none;display:none}
 body.flying #tint{display:block;z-index:1;background:var(--tint,transparent)}
-body.win #haze{display:block;z-index:2;background:linear-gradient(var(--haze,#bcd8f5),transparent 40%)}
-body.win #frame{display:block;z-index:3;inset:10px;border-radius:46px;box-shadow:0 0 0 100vmax #070a14,inset 0 0 70px rgba(0,0,0,.6),inset 0 0 0 3px rgba(255,255,255,.14)}
+body.win #haze{display:block;z-index:2;background:linear-gradient(var(--haze,#bcd8f5),transparent 38%)}
+
+/* ===== v7: 大型旅客機の窓・雲海・翼・エンジン演出 ===== */
+#skyScene{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;overflow:hidden;transition:opacity .45s ease}
+body.win #skyScene{opacity:1}
+body.win #map{opacity:.28}
+body.win .plane{opacity:0}
+
+#skyGrad{
+  position:absolute;inset:0;
+  background:var(--sky-bg,linear-gradient(180deg,#1d4ed8 0%,#60a5fa 55%,#e0f2fe 100%));
+  transition:background .6s ease;
+}
+#starField{
+  position:absolute;inset:0;
+  opacity:var(--star-op,0);
+  background:
+    radial-gradient(circle at 14% 16%, rgba(255,255,255,.95) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 29% 9%, rgba(224,242,254,.85) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 46% 22%, rgba(255,255,255,.9) 0 1.5px, transparent 2.2px),
+    radial-gradient(circle at 63% 12%, rgba(255,255,255,.85) 0 1.1px, transparent 1.9px),
+    radial-gradient(circle at 79% 19%, rgba(224,242,254,.92) 0 1.4px, transparent 2.1px),
+    radial-gradient(circle at 91% 8%, rgba(255,255,255,.8) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 22% 31%, rgba(255,255,255,.75) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 55% 29%, rgba(255,255,255,.78) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 84% 34%, rgba(255,255,255,.72) 0 1px, transparent 1.6px);
+  transition:opacity .6s ease;
+}
+
+#cloudLayerBack,#cloudLayerFront{
+  position:absolute;left:-20%;right:-20%;bottom:0;pointer-events:none;
+  will-change:transform;
+}
+#cloudLayerBack{
+  height:48%;
+  background:
+    radial-gradient(ellipse 260px 95px at 12% 72%, var(--cloud-light,rgba(255,255,255,.88)), transparent 72%),
+    radial-gradient(ellipse 320px 110px at 34% 64%, var(--cloud-mid,rgba(226,232,240,.82)), transparent 74%),
+    radial-gradient(ellipse 290px 100px at 58% 70%, var(--cloud-light,rgba(255,255,255,.86)), transparent 72%),
+    radial-gradient(ellipse 350px 115px at 82% 66%, var(--cloud-mid,rgba(226,232,240,.84)), transparent 75%),
+    linear-gradient(180deg, transparent 0%, var(--cloud-base,rgba(241,245,249,.75)) 100%);
+  animation:cloudDriftBack 38s linear infinite;
+}
+#cloudLayerFront{
+  height:36%;
+  background:
+    radial-gradient(ellipse 220px 75px at 18% 82%, var(--cloud-light,rgba(255,255,255,.95)), transparent 70%),
+    radial-gradient(ellipse 280px 85px at 45% 76%, var(--cloud-light,rgba(255,255,255,.92)), transparent 72%),
+    radial-gradient(ellipse 250px 80px at 73% 80%, var(--cloud-light,rgba(255,255,255,.94)), transparent 70%),
+    linear-gradient(180deg, transparent 10%, var(--cloud-front-base,rgba(255,255,255,.9)) 100%);
+  animation:cloudDriftFront 22s linear infinite;
+}
+@keyframes cloudDriftBack{
+  0%{transform:translateX(0)}
+  100%{transform:translateX(12%)}
+}
+@keyframes cloudDriftFront{
+  0%{transform:translateX(0)}
+  100%{transform:translateX(18%)}
+}
+
+#wingScene{
+  position:absolute;inset:0;width:100%;height:100%;
+  filter:var(--wing-filter,brightness(1));
+  transform:translateY(var(--wing-bob,0px));
+  transition:filter .5s ease;
+}
+
+/* 大型旅客機の窓枠：画面いっぱいに広がる丸みを帯びた大型キャビン窓 */
+#cabinWindow{
+  position:fixed;inset:0;z-index:3;pointer-events:none;display:none;
+}
+body.win #cabinWindow{display:block}
+
+.win-pillar{
+  position:fixed;top:0;bottom:0;width:clamp(14px,4vw,52px);
+  background:linear-gradient(90deg,#1e293b 0%,#475569 45%,#0f172a 100%);
+  box-shadow:inset 0 0 24px rgba(0,0,0,.65);
+  z-index:4;
+}
+.win-pillar-left{left:0;border-right:2px solid rgba(255,255,255,.16)}
+.win-pillar-right{right:0;border-left:2px solid rgba(255,255,255,.16)}
+
+.win-bezel{
+  position:fixed;
+  top:clamp(14px,3.2vh,36px);
+  bottom:clamp(74px,12vh,118px);
+  left:clamp(22px,6vw,88px);
+  right:clamp(22px,6vw,88px);
+  border-radius:clamp(44px,9vw,110px);
+  box-shadow:
+    0 0 0 100vmax #1e293b,
+    inset 0 0 0 12px rgba(241,245,249,.9),
+    inset 0 0 0 18px rgba(148,163,184,.55),
+    inset 0 18px 42px rgba(15,23,42,.42),
+    inset 0 -18px 36px rgba(255,255,255,.28);
+  pointer-events:none;
+}
+.win-inner-rim{
+  position:absolute;inset:12px;
+  border-radius:clamp(36px,8vw,98px);
+  border:2px solid rgba(255,255,255,.35);
+  box-shadow:inset 0 0 28px rgba(0,0,0,.22);
+}
+/* 窓上部の日よけ（サンシェード） */
+.win-shade{
+  position:absolute;left:0;right:0;top:0;
+  height:clamp(14px,3.5vh,34px);
+  border-radius:clamp(36px,8vw,98px) clamp(36px,8vw,98px) 18px 18px;
+  background:linear-gradient(180deg,#cbd5e1 0%,#94a3b8 85%,#64748b 100%);
+  box-shadow:0 4px 12px rgba(0,0,0,.35);
+  opacity:.92;
+}
+
+@media(max-width:700px){
+  .win-bezel{
+    top:clamp(12px,2.5vh,24px);
+    bottom:clamp(112px,17vh,148px);
+    left:14px;
+    right:14px;
+    border-radius:38px;
+    box-shadow:
+      0 0 0 100vmax #1e293b,
+      inset 0 0 0 8px rgba(241,245,249,.9),
+      inset 0 0 0 12px rgba(148,163,184,.55),
+      inset 0 12px 26px rgba(15,23,42,.42);
+  }
+  .win-inner-rim{inset:8px;border-radius:32px}
+  .win-pillar{width:10px}
+}
+
 #pass{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(5,10,30,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:12px}
 .ticket{display:flex;flex-wrap:wrap;width:min(660px,100%);background:linear-gradient(135deg,#f7f9ff,#dbe6ff);color:#0b1736;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .ticket small{display:block;color:#5b6786;font-size:.68rem;font-weight:700;letter-spacing:.08em}

@@ -3,32 +3,75 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>StudyFlight</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=5">
-<style>
-  #map {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-  }
-  #spaceOverlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.8s ease;
-    background:
-      radial-gradient(circle at 20% 18%, rgba(125, 211, 252, 0.35) 0, rgba(125, 211, 252, 0.35) 1.5px, transparent 2px),
-      radial-gradient(circle at 76% 14%, rgba(226, 232, 240, 0.4) 0, rgba(226, 232, 240, 0.4) 1px, transparent 1.5px),
-      radial-gradient(circle at 85% 32%, rgba(165, 180, 252, 0.32) 0, rgba(165, 180, 252, 0.32) 1.5px, transparent 2px),
-      radial-gradient(circle at 38% 10%, rgba(248, 250, 252, 0.28) 0, rgba(248, 250, 252, 0.28) 1px, transparent 1.5px),
-      radial-gradient(circle at 50% 45%, rgba(3, 6, 12, 0.12) 35%, rgba(2, 4, 10, 0.82) 100%);
-  }
-</style>
+<link rel="stylesheet" href="style.css?v=7">
 </head><body>
-<div id="map"></div><div id="spaceOverlay" aria-hidden="true"></div><div id="tint"></div><div class="shade"></div><div id="haze"></div><div id="frame"></div>
+<div id="map"></div>
+
+<!-- 窓の向こうの空・雲・星・翼・エンジン演出 -->
+<div id="skyScene" aria-hidden="true">
+  <div id="skyGrad"></div>
+  <div id="starField"></div>
+  <div id="cloudLayerBack"></div>
+  <div id="cloudLayerFront"></div>
+  <svg id="wingScene" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="wingTopGrad" x1="0%" y1="0%" x2="100%" y2="85%">
+        <stop offset="0%" stop-color="#f8fafc"/>
+        <stop offset="65%" stop-color="#cbd5e1"/>
+        <stop offset="100%" stop-color="#64748b"/>
+      </linearGradient>
+      <linearGradient id="wingEdgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#94a3b8"/>
+      </linearGradient>
+      <linearGradient id="wingletGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </linearGradient>
+      <linearGradient id="engineNacelleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#e2e8f0"/>
+        <stop offset="55%" stop-color="#64748b"/>
+        <stop offset="100%" stop-color="#1e293b"/>
+      </linearGradient>
+    </defs>
+
+    <!-- 主翼とウイングレット（右側手前〜奥へ伸びる大型機の翼） -->
+    <g id="wingGroup">
+      <!-- 主翼本体 -->
+      <path d="M 520 515 L 1220 265 L 1220 355 L 615 585 Z" fill="url(#wingTopGrad)" stroke="rgba(15,23,42,.35)" stroke-width="1.5"/>
+      <!-- 主翼前縁のハイライト -->
+      <path d="M 520 515 L 1220 265 L 1220 274 L 526 522 Z" fill="url(#wingEdgeGrad)"/>
+      <!-- フラップフェアリング（翼下のカヌー状カバー） -->
+      <path d="M 730 520 L 825 492 L 832 508 L 736 534 Z" fill="#475569" opacity=".88"/>
+      <path d="M 915 452 L 1005 426 L 1012 440 L 921 465 Z" fill="#475569" opacity=".88"/>
+      <!-- ウイングレット（翼端の立ち上がり） -->
+      <path d="M 1110 278 L 1175 118 L 1208 124 L 1168 286 Z" fill="url(#wingletGrad)" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
+      <!-- 翼端灯（夜間・夕方にほのかに光る） -->
+      <circle id="wingBeacon" cx="1174" cy="122" r="5" fill="#fff7ed" opacity="0.75"/>
+    </g>
+
+    <!-- エンジンナセル（右下手前） -->
+    <g id="engineGroup">
+      <path d="M 790 650 Q 825 545 965 538 L 1220 538 L 1220 725 L 790 725 Z" fill="url(#engineNacelleGrad)" stroke="rgba(15,23,42,.45)" stroke-width="2"/>
+      <ellipse cx="870" cy="635" rx="48" ry="82" transform="rotate(-14 870 635)" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/>
+      <ellipse cx="876" cy="636" rx="34" ry="62" transform="rotate(-14 876 636)" fill="#1e293b"/>
+    </g>
+  </svg>
+</div>
+
+<div id="tint"></div>
+<div class="shade"></div>
+<div id="haze"></div>
+
+<!-- 大型旅客機の窓枠（立体フレーム＋シェード＋窓柱） -->
+<div id="cabinWindow" aria-hidden="true">
+  <div class="win-pillar win-pillar-left"></div>
+  <div class="win-bezel">
+    <div class="win-shade"></div>
+    <div class="win-inner-rim"></div>
+  </div>
+  <div class="win-pillar win-pillar-right"></div>
+</div>
 
 <section id="panel" class="glass">
   <h1>✈ StudyFlight</h1>
@@ -66,7 +109,7 @@
   <div class="mute"><span id="phase"></span> ・ 到着予定 <span id="eta"></span> ・ <span id="pct"></span></div>
 </section>
 <div id="ctl">
-  <button id="bWin">地図表示</button><button id="bZm">－</button><button id="bZp">＋</button><input type="range" id="hr2" min="0" max="1439" step="15"><span id="hrTxt2"></span>
+  <button id="bWin">窓表示</button><button id="bZm">－</button><button id="bZp">＋</button><input type="range" id="hr2" min="0" max="1439" step="15"><span id="hrTxt2"></span>
   <button id="bPause">一時停止</button><button id="bSound">環境音 OFF</button><input type="range" id="vol" min="0" max="100" value="40">
   <button id="bPure">ピュア</button><button id="bEnd">終了</button>
 </div>
@@ -85,5 +128,5 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="config.js"></script><script src="airports.js"></script><script src="app.js?v=5"></script>
+<script src="config.js"></script><script src="airports.js"></script><script src="app.js?v=7"></script>
 </body></html>
