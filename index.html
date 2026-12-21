@@ -3,12 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>StudyFlight</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=24">
 </head><body>
 <div id="map"></div>
 <div id="rangeOverlay" aria-hidden="true"><div id="rangePulse"></div></div>
 
-<!-- 機窓シーン（空・雲・星・夜景・機窓写真・主翼・都市レイヤー） -->
 <div id="skyScene" aria-hidden="true">
   <div id="skyGrad"></div>
   <img id="winPhotoImg" alt="機窓からの景色" src="win1.jpg">
@@ -17,31 +16,7 @@
   <div id="plateauCityLayer"></div>
   <div id="cloudLayerBack"></div>
   <div id="cloudLayerFront"></div>
-  <svg id="wingScene" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
-    <defs>
-      <linearGradient id="wingTopGrad" x1="0%" y1="0%" x2="100%" y2="85%">
-        <stop offset="0%" stop-color="#f8fafc"/>
-        <stop offset="65%" stop-color="#cbd5e1"/>
-        <stop offset="100%" stop-color="#64748b"/>
-      </linearGradient>
-      <linearGradient id="wingEdgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="100%" stop-color="#94a3b8"/>
-      </linearGradient>
-      <linearGradient id="wingletGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#38bdf8"/>
-        <stop offset="100%" stop-color="#0f172a"/>
-      </linearGradient>
-    </defs>
-    <g id="wingGroup">
-      <path d="M 520 515 L 1220 265 L 1220 355 L 615 585 Z" fill="url(#wingTopGrad)" stroke="rgba(15,23,42,.35)" stroke-width="1.5"/>
-      <path d="M 520 515 L 1220 265 L 1220 274 L 526 522 Z" fill="url(#wingEdgeGrad)"/>
-      <path d="M 730 520 L 825 492 L 832 508 L 736 534 Z" fill="#475569" opacity=".88"/>
-      <path d="M 915 452 L 1005 426 L 1012 440 L 921 465 Z" fill="#475569" opacity=".88"/>
-      <path d="M 1110 278 L 1175 118 L 1208 124 L 1168 286 Z" fill="url(#wingletGrad)" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
-      <circle id="wingBeacon" cx="1174" cy="122" r="5" fill="#fff7ed" opacity="0.75"/>
-    </g>
-  </svg>
+  <svg id="wingScene" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice"></svg>
 </div>
 
 <div id="gearth" aria-hidden="true"></div>
@@ -50,7 +25,6 @@
 <div class="shade"></div>
 <div id="haze"></div>
 
-<!-- 旅客機キャビン窓枠 -->
 <div id="cabinWindow" aria-hidden="true">
   <div id="cabinSwayBox">
     <div class="cabin-wall"></div>
@@ -67,26 +41,17 @@
     <h1>✈ StudyFlight</h1>
     <button id="openLog" class="mini-btn" type="button">📒 ログ</button>
   </div>
-
   <div class="two">
     <label>出発地<select id="from"></select></label>
     <label>目的地<select id="to"></select></label>
   </div>
   <label class="chk"><input type="checkbox" id="rand"> おまかせルート（行き先は着陸まで秘密）</label>
   <label class="chk"><input type="checkbox" id="usePlateau"> 都市レイヤー表示（窓・空）</label>
-
   <div class="lbl">窓の景色スタイル（2種）</div>
   <div class="win-choice-grid" id="winStyles">
-    <button type="button" class="win-choice-btn" data-ws="photo">
-      <img src="win1.jpg" alt="機窓①">
-      <span>① 窓枠あり</span>
-    </button>
-    <button type="button" class="win-choice-btn" data-ws="cinema">
-      <img src="win2.jpg" alt="機窓②">
-      <span>② 窓アップ</span>
-    </button>
+    <button type="button" class="win-choice-btn" data-ws="photo"><img src="win1.jpg" alt="機窓①"><span>① 窓枠あり</span></button>
+    <button type="button" class="win-choice-btn" data-ws="cinema"><img src="win2.jpg" alt="機窓②"><span>② 窓アップ</span></button>
   </div>
-
   <div class="lbl">飛行中タイマーの色と表示</div>
   <div class="hud-custom-row">
     <input type="color" id="hudColor" value="#ffffff" aria-label="タイマー文字色">
@@ -99,15 +64,9 @@
     </div>
     <button type="button" class="mini-btn" id="bHudTogglePanel">タイマー隠す</button>
   </div>
-
   <div class="ruler-box">
-    <div class="ruler-head">
-      <span>フライト時間</span>
-      <b id="durTxt">25分</b>
-    </div>
-    <div class="ruler-ticks" aria-hidden="true">
-      <span>15m</span><span>25m</span><span>40m</span><span>60m</span><span>90m+</span>
-    </div>
+    <div class="ruler-head"><span>フライト時間</span><b id="durTxt">25分</b></div>
+    <div class="ruler-ticks" aria-hidden="true"><span>15m</span><span>25m</span><span>40m</span><span>60m</span><span>90m+</span></div>
     <input type="range" id="dur" min="5" max="180" step="5">
     <div class="chips" id="pre">
       <button type="button" data-d="25">25分</button>
@@ -115,13 +74,9 @@
       <button type="button" data-d="50">50分</button>
       <button type="button" data-d="90">90分</button>
     </div>
-    <div class="reach-head">
-      <span id="reachLabel">25分選択（20〜30分）で行ける空港</span>
-      <span id="reachCount" class="mute"></span>
-    </div>
+    <div class="reach-head"><span id="reachLabel">25分選択（20〜30分）で行ける空港</span><span id="reachCount" class="mute"></span></div>
     <div id="reachCards" class="reach-cards"></div>
   </div>
-
   <div class="lbl">勉強の種類</div><div class="chips" id="seats"></div>
   <div class="lbl">窓の外の時刻 <b id="hrTxt"></b></div><input type="range" id="hr" min="0" max="1439" step="15">
   <div class="chips" id="hrp">
@@ -140,24 +95,14 @@
   </div>
 </section>
 
-<!-- 搭乗券＋スライド切り離し -->
 <div id="pass" class="hide">
   <div class="ticket-stage">
     <div class="ticket" id="ticket">
       <div class="ticket-top">
         <div class="ticket-route">
-          <div class="airport-col">
-            <b id="pF">NRT</b>
-            <span id="pFn">成田</span>
-          </div>
-          <div class="flight-mid">
-            <span id="pDur">31m</span>
-            <div class="ar">✈</div>
-          </div>
-          <div class="airport-col right">
-            <b id="pT">MYE</b>
-            <span id="pTn">三宅島</span>
-          </div>
+          <div class="airport-col"><b id="pF">NRT</b><span id="pFn">成田</span></div>
+          <div class="flight-mid"><span id="pDur">31m</span><div class="ar">✈</div></div>
+          <div class="airport-col right"><b id="pT">MYE</b><span id="pTn">三宅島</span></div>
         </div>
         <div class="ticket-grid">
           <div><small>席</small><b id="pSeatVal">01A</b></div>
@@ -166,21 +111,11 @@
           <div class="right"><small>日付</small><b id="pDateVal">2026/12/20</b></div>
         </div>
       </div>
-
       <div class="tear-seam" aria-hidden="true"><span></span></div>
-
-      <div class="ticket-stub" id="ticketStub">
-        <div class="barcode" aria-hidden="true"></div>
-        <div class="stub-hint">指やマウスで引っ張って切り離す</div>
-      </div>
+      <div class="ticket-stub" id="ticketStub"><div class="barcode" aria-hidden="true"></div><div class="stub-hint">指やマウスで引っ張って切り離す</div></div>
     </div>
-
     <div class="slide-tear-control">
-      <div class="slide-track" id="tearTrack">
-        <div class="slide-fill" id="tearFill"></div>
-        <span class="slide-label" id="tearLabel">半券を引っ張るか、スライダー・ボタンで離陸</span>
-        <input type="range" id="tearRange" min="0" max="100" value="0" aria-label="搭乗券を切り離す">
-      </div>
+      <div class="slide-track" id="tearTrack"><div class="slide-fill" id="tearFill"></div><span class="slide-label" id="tearLabel">半券を引っ張るか、スライダー・ボタンで離陸</span><input type="range" id="tearRange" min="0" max="100" value="0" aria-label="搭乗券を切り離す"></div>
       <button id="tear" class="btn" type="button">チェックインして離陸</button>
     </div>
   </div>
@@ -215,5 +150,5 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="config.js?v=17"></script><script src="gearth.js?v=1"></script><script src="groundview.js?v=1"></script><script src="airports.js"></script><script src="app.js?v=22"></script>
+<script src="config.js?v=17"></script><script src="gearth.js?v=1"></script><script src="groundview.js?v=3"></script><script src="airports.js"></script><script src="app.js?v=22"></script>
 </body></html>

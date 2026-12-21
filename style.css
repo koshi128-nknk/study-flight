@@ -71,161 +71,38 @@ body.pure #map,body.pure .apple-map-host{filter:brightness(.4)}body.pure #ctl>:n
 body.flying #tint{display:block;z-index:1;background:var(--tint,transparent)}
 body.win #haze{display:block;z-index:2;background:linear-gradient(var(--haze,#bcd8f5),transparent 38%)}
 
-/* 機窓シーン */
 #skyScene{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;overflow:hidden;transition:opacity .45s ease}
 body.win #map,body.win .apple-map-host{opacity:0!important}
 body.win #skyScene{opacity:1!important}
 body.win .plane{opacity:0}
 
 #skyGrad{position:absolute;inset:0;background:var(--sky-bg,linear-gradient(180deg,#030712 0%,#0f172a 60%,#1e293b 100%));transition:background .6s ease}
-#winPhotoImg{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-  filter:var(--bf,none);
-  transform:translate3d(var(--sway-x,0px),var(--sway-y,0px),0) scale(1.04);
-  transition:filter .35s ease,opacity .3s ease;
-  pointer-events:none;
-}
-#starField{
-  position:absolute;inset:0;opacity:var(--star-op,0);
-  background:
-    radial-gradient(circle at 14% 16%, rgba(255,255,255,.95) 0 1.4px, transparent 2px),
-    radial-gradient(circle at 29% 9%, rgba(224,242,254,.85) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 46% 22%, rgba(255,255,255,.9) 0 1.5px, transparent 2.2px),
-    radial-gradient(circle at 63% 12%, rgba(255,255,255,.85) 0 1.1px, transparent 1.9px),
-    radial-gradient(circle at 79% 19%, rgba(224,242,254,.92) 0 1.4px, transparent 2.1px),
-    radial-gradient(circle at 91% 8%, rgba(255,255,255,.8) 0 1px, transparent 1.7px),
-    radial-gradient(circle at 22% 31%, rgba(255,255,255,.75) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 55% 29%, rgba(255,255,255,.78) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 84% 34%, rgba(255,255,255,.72) 0 1px, transparent 1.6px);
-  transition:opacity .6s ease;
-}
-#cityNightGlow{
-  position:absolute;inset:0;opacity:var(--city-op,0);
-  background:
-    radial-gradient(ellipse 70% 34% at 45% 86%, rgba(251,191,36,.48), rgba(245,158,11,.18) 55%, transparent 78%),
-    radial-gradient(ellipse 52% 26% at 72% 80%, rgba(56,189,248,.34), rgba(253,224,71,.22) 55%, transparent 75%),
-    radial-gradient(circle at 18% 78%, #fef08a 0 2.2px, rgba(250,204,21,.5) 4px, transparent 8px),
-    radial-gradient(circle at 26% 73%, #fde047 0 2.5px, rgba(251,191,36,.55) 5px, transparent 9px),
-    radial-gradient(circle at 34% 81%, #ffffff 0 2px, rgba(254,240,138,.6) 4px, transparent 8px),
-    radial-gradient(circle at 42% 75%, #facc15 0 2.6px, rgba(245,158,11,.55) 5px, transparent 10px),
-    radial-gradient(circle at 51% 79%, #fef9c3 0 2.2px, rgba(253,224,71,.55) 4.5px, transparent 9px),
-    radial-gradient(circle at 60% 74%, #fde047 0 2.5px, rgba(251,191,36,.55) 5px, transparent 9px),
-    radial-gradient(circle at 68% 82%, #ffffff 0 2px, rgba(125,211,252,.55) 4px, transparent 8px),
-    radial-gradient(circle at 77% 77%, #fbbf24 0 2.4px, rgba(245,158,11,.5) 5px, transparent 9px),
-    radial-gradient(circle at 85% 84%, #fef08a 0 2px, rgba(254,240,138,.48) 4px, transparent 8px),
-    repeating-linear-gradient(90deg, rgba(253,224,71,.16) 0 1px, transparent 1px 26px),
-    repeating-linear-gradient(0deg, rgba(251,191,36,.12) 0 1px, transparent 1px 22px),
-    linear-gradient(180deg, transparent 48%, rgba(15,23,42,.55) 75%, rgba(2,6,23,.92) 100%);
-  transition:opacity .6s ease;
-}
-#plateauCityLayer{
-  position:absolute;inset:-6%;opacity:var(--plateau-op,0);
-  background:
-    repeating-linear-gradient(90deg, rgba(148,163,184,.14) 0 2px, transparent 2px 34px),
-    repeating-linear-gradient(0deg, rgba(148,163,184,.12) 0 2px, transparent 2px 28px),
-    radial-gradient(ellipse 68% 36% at 52% 84%, rgba(56,189,248,.22), transparent 72%),
-    linear-gradient(180deg, transparent 48%, rgba(15,23,42,.52) 78%, rgba(2,6,23,.88) 100%);
-  transform:translate3d(var(--plateau-x,0px),var(--plateau-y,0px),0);
-  transition:opacity .6s ease;
-}
+#winPhotoImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:var(--bf,none);transform:translate3d(var(--sway-x,0px),var(--sway-y,0px),0) scale(1.04);transition:filter .35s ease,opacity .3s ease;pointer-events:none}
+#starField{position:absolute;inset:0;opacity:var(--star-op,0);transition:opacity .6s ease}
+#cityNightGlow{position:absolute;inset:0;opacity:var(--city-op,0);transition:opacity .6s ease}
+#plateauCityLayer{position:absolute;inset:-6%;opacity:var(--plateau-op,0);transform:translate3d(var(--plateau-x,0px),var(--plateau-y,0px),0);transition:opacity .6s ease}
 #cloudLayerBack,#cloudLayerFront{position:absolute;left:-20%;right:-20%;bottom:0;pointer-events:none;will-change:transform}
-#cloudLayerBack{
-  height:46%;
-  background:
-    radial-gradient(ellipse 260px 95px at 12% 72%, var(--cloud-light,rgba(255,255,255,.88)), transparent 72%),
-    radial-gradient(ellipse 320px 110px at 34% 64%, var(--cloud-mid,rgba(226,232,240,.82)), transparent 74%),
-    radial-gradient(ellipse 290px 100px at 58% 70%, var(--cloud-light,rgba(255,255,255,.86)), transparent 72%),
-    radial-gradient(ellipse 350px 115px at 82% 66%, var(--cloud-mid,rgba(226,232,240,.84)), transparent 75%),
-    linear-gradient(180deg, transparent 0%, var(--cloud-base,rgba(241,245,249,.75)) 100%);
-  animation:cloudDriftBack 38s linear infinite;
-}
-#cloudLayerFront{
-  height:34%;
-  background:
-    radial-gradient(ellipse 220px 75px at 18% 82%, var(--cloud-light,rgba(255,255,255,.95)), transparent 70%),
-    radial-gradient(ellipse 280px 85px at 45% 76%, var(--cloud-light,rgba(255,255,255,.92)), transparent 72%),
-    radial-gradient(ellipse 250px 80px at 73% 80%, var(--cloud-light,rgba(255,255,255,.94)), transparent 70%),
-    linear-gradient(180deg, transparent 10%, var(--cloud-front-base,rgba(255,255,255,.9)) 100%);
-  animation:cloudDriftFront 22s linear infinite;
-}
-@keyframes cloudDriftBack{0%{transform:translateX(0)}100%{transform:translateX(12%)}}
-@keyframes cloudDriftFront{0%{transform:translateX(0)}100%{transform:translateX(18%)}}
+#wingScene{position:absolute;inset:0;width:100%;height:100%;filter:var(--wing-filter,brightness(1));transform:translateY(var(--wing-bob,0px)) rotate(var(--wing-roll,0deg));transform-origin:85% 65%;transition:filter .5s ease,opacity .3s ease}
 
-#wingScene{
-  position:absolute;inset:0;width:100%;height:100%;
-  filter:var(--wing-filter,brightness(1));
-  transform:translateY(var(--wing-bob,0px)) rotate(var(--wing-roll,0deg));
-  transform-origin:85% 65%;
-  transition:filter .5s ease,opacity .3s ease;
-}
-body.win-cinema #wingScene{opacity:.32}
-body.win-cinema #cityNightGlow{opacity:calc(var(--city-op,0) * .6)}
-body.win-photo #wingScene{opacity:1}
-
-/* キャビン窓枠 */
 #cabinWindow{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}
 body.win #cabinWindow{display:block}
-#cabinSwayBox{
-  position:fixed;inset:-24px;
-  transform:translate3d(var(--sway-x,0px),var(--sway-y,0px),0) rotate(var(--sway-r,0deg));
-  transition:transform .12s ease-out;
-}
-.cabin-wall{
-  position:fixed;inset:0;
-  background:radial-gradient(ellipse 36% 52% at 50% 47%, transparent 56%, rgba(8,10,16,.72) 82%, rgba(5,6,10,.95) 100%);
-}
-.cabin-oval-frame{
-  position:fixed;
-  top:clamp(28px,6vh,64px);
-  bottom:clamp(84px,14vh,132px);
-  left:50%;
-  transform:translateX(-50%);
-  width:min(440px,78vw);
-  border-radius:999px;
-  box-shadow:
-    0 0 0 100vmax rgba(6,8,13,.88),
-    inset 0 0 0 14px rgba(226,232,240,.86),
-    inset 0 0 0 22px rgba(100,116,139,.55),
-    inset 0 18px 40px rgba(0,0,0,.55),
-    inset 0 -14px 32px rgba(255,255,255,.22);
-}
-.cabin-oval-shade{
-  position:absolute;left:8%;right:8%;top:0;height:clamp(14px,3vh,28px);
-  border-radius:999px 999px 18px 18px;
-  background:linear-gradient(180deg,#cbd5e1 0%,#64748b 90%);
-  box-shadow:0 4px 12px rgba(0,0,0,.45);
-  opacity:.92;
-}
-.cabin-oval-rim{
-  position:absolute;inset:14px;border-radius:999px;
-  border:2px solid rgba(255,255,255,.32);
-}
+#cabinSwayBox{position:fixed;inset:-24px;transform:translate3d(var(--sway-x,0px),var(--sway-y,0px),0) rotate(var(--sway-r,0deg));transition:transform .12s ease-out}
+.cabin-wall{position:absolute!important;inset:50% auto auto 50%!important;width:min(160vw,115vh);aspect-ratio:1447/1087;transform:translate(-50%,-47.6%);background:url(window_frame.png?v=3) center/100% 100% no-repeat!important;box-shadow:inset 40px 0 40px -14px #2e2e2f,inset -40px 0 40px -14px #2e2e2f,inset 0 -40px 40px -14px #2e2e2f,inset 0 10px 12px -8px #2e2e2f,0 0 0 200vmax #2e2e2f;filter:var(--wing-filter,brightness(1));transition:filter .6s ease}
 
-/* 2枚選択カード・カラーパレット */
 .win-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .win-choice-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease}
 .win-choice-btn:hover{border-color:rgba(255,255,255,.4);transform:translateY(-1px)}
 .win-choice-btn.on{background:rgba(91,155,255,.26);border-color:var(--acc2);box-shadow:0 0 0 2px rgba(91,155,255,.25)}
 .win-choice-btn img{width:100%;height:64px;object-fit:cover;border-radius:9px;display:block}
-
 .hud-custom-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
 input[type=color]#hudColor{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer}
 .color-swatches{display:flex;gap:6px;align-items:center}
 .color-swatches .sw{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
 .color-swatches .sw.on{border-color:#fff;transform:scale(1.12)}
 
-/* 搭乗券＋スライド切り離し */
 #pass{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(4,8,18,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:14px}
 .ticket-stage{width:min(430px,100%);display:flex;flex-direction:column;gap:12px}
-.ticket{
-  position:relative;border-radius:24px;
-  background:
-    radial-gradient(circle at 24% 48%, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0 / 10px 10px,
-    linear-gradient(165deg,#242731 0%,#151821 58%,#101218 100%);
-  border:1px solid rgba(255,255,255,.16);
-  box-shadow:0 24px 64px rgba(0,0,0,.65);
-  overflow:visible;
-}
+.ticket{position:relative;border-radius:24px;background:radial-gradient(circle at 24% 48%, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0 / 10px 10px,linear-gradient(165deg,#242731 0%,#151821 58%,#101218 100%);border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:visible}
 .ticket-top{padding:22px 24px 18px}
 .ticket-route{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:20px}
 .airport-col b{display:block;font-size:2.7rem;line-height:1;letter-spacing:.03em;color:#fff}
@@ -237,41 +114,22 @@ input[type=color]#hudColor{width:34px;height:30px;padding:0;border:1px solid var
 .ticket-grid small{display:block;font-size:.74rem;color:#9ca3af;margin-bottom:2px}
 .ticket-grid b{font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums;color:#f9fafb}
 .ticket-grid .right{text-align:right}
-
 .tear-seam{position:relative;height:18px;display:flex;align-items:center;margin:0 -1px}
-.tear-seam::before,.tear-seam::after{
-  content:"";position:absolute;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;
-  background:#0a0d14;border:1px solid rgba(255,255,255,.16);
-}
-.tear-seam::before{left:-9px}
-.tear-seam::after{right:-9px}
+.tear-seam::before,.tear-seam::after{content:"";position:absolute;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:#0a0d14;border:1px solid rgba(255,255,255,.16)}
+.tear-seam::before{left:-9px}.tear-seam::after{right:-9px}
 .tear-seam span{width:100%;height:0;border-top:2px dashed rgba(255,255,255,.28);margin:0 12px}
-
-.ticket-stub{
-  padding:16px 24px 22px;border-radius:0 0 24px 24px;
-  background:linear-gradient(180deg,#181b24 0%,#12141b 100%);
-  transform:translate3d(var(--tear-x,0px),var(--tear-y,0px),0) rotate(var(--tear-r,0deg));
-  transform-origin:18% 0%;transition:transform .12s ease-out,opacity .35s ease;will-change:transform,opacity;
-  touch-action:none;cursor:grab;user-select:none;
-}
+.ticket-stub{padding:16px 24px 22px;border-radius:0 0 24px 24px;background:linear-gradient(180deg,#181b24 0%,#12141b 100%);transform:translate3d(var(--tear-x,0px),var(--tear-y,0px),0) rotate(var(--tear-r,0deg));transform-origin:18% 0%;transition:transform .12s ease-out,opacity .35s ease;will-change:transform,opacity;touch-action:none;cursor:grab;user-select:none}
 .ticket-stub:active{cursor:grabbing}
 .ticket.tearing .ticket-stub{transition:none}
 .ticket.torn .ticket-stub{transform:translate3d(86px,26px,0) rotate(6deg);opacity:0;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .45s ease}
 .ticket.torn .ticket-top{transform:translate3d(-12px,-18px,0) rotate(-1.5deg);opacity:.25;transition:transform .5s ease,opacity .5s ease}
-
-.barcode{
-  height:54px;border-radius:6px;
-  background:repeating-linear-gradient(90deg,#fff 0 3px,transparent 3px 6px,#fff 6px 8px,transparent 8px 13px,#fff 13px 15px,transparent 15px 18px);
-  opacity:.95;
-}
+.barcode{height:54px;border-radius:6px;background:repeating-linear-gradient(90deg,#fff 0 3px,transparent 3px 6px,#fff 6px 8px,transparent 8px 13px,#fff 13px 15px,transparent 15px 18px);opacity:.95}
 .stub-hint{margin-top:8px;text-align:center;font-size:.72rem;color:#9ca3af;letter-spacing:.04em}
-
 .slide-tear-control{background:rgba(15,23,42,.78);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px}
 .slide-track{position:relative;height:38px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;display:flex;align-items:center;padding:0 12px;margin-bottom:8px}
 .slide-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(245,158,11,.35),rgba(91,155,255,.55));pointer-events:none}
 .slide-label{position:relative;z-index:1;width:100%;text-align:center;font-size:.78rem;color:#e2e8f0;pointer-events:none}
 #tearRange{position:relative;z-index:2;background:transparent!important;height:38px;margin:0;opacity:.01;cursor:grab}
-
 #logv{position:fixed;z-index:9;top:50%;left:50%;transform:translate(-50%,-50%);width:min(580px,calc(100% - 20px));max-height:88%;overflow:auto;padding:20px}
 #logv h2,#logv h3{margin:6px 0 10px}.x{position:absolute;right:12px;top:10px;background:none;border:0;color:#fff;font-size:1.3rem;cursor:pointer}
 #stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
@@ -282,26 +140,16 @@ input[type=color]#hudColor{width:34px;height:30px;padding:0;border:1px solid var
 #logList{list-style:none;padding:0;margin:0}#logList li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:.88rem}
 #hrTxt2{background:var(--glass);backdrop-filter:blur(14px);border-radius:999px;padding:6px 12px;font-size:.85rem;border:1px solid var(--line)}
 
-/* ===== 窓から見る街（Google 3D地図 + 窓枠画像） ===== */
 #gearth{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;background:#0b1220}
 html.gearth-on body.win #gearth{display:block}
 #gearth gmp-map-3d{position:absolute;inset:0;width:100%;height:100%;filter:var(--bf,none)}
 #gearth::after{content:"";position:absolute;inset:0;background:var(--tint,transparent);pointer-events:none}
-body.win #wingScene,body.win .cabin-oval-frame{display:none}
-/* 窓枠画像：全体が見えるよう引いて表示し、外が暗い時は窓枠・翼も一緒に暗くする */
-#winPhotoImg{display:none!important}
-.cabin-wall{position:absolute!important;inset:50% auto auto 50%!important;
-  width:min(160vw,115vh);aspect-ratio:1447/1087;transform:translate(-50%,-47.6%);
-  background:url(window_frame.png?v=3) center/100% 100% no-repeat!important;
-  box-shadow:inset 40px 0 40px -14px #2e2e2f,inset -40px 0 40px -14px #2e2e2f,inset 0 -40px 40px -14px #2e2e2f,inset 0 10px 12px -8px #2e2e2f,0 0 0 200vmax #2e2e2f;filter:var(--wing-filter,brightness(1));transition:filter .6s ease}
+body.win #wingScene,body.win .cabin-oval-frame,#winPhotoImg{display:none!important}
 #gAttr{position:fixed;left:10px;bottom:4px;z-index:6;font-size:10px;color:#fffc;display:none;pointer-events:none}
 html.gearth-on body.win #gAttr{display:block}
 
-/* ===== 窓の景色：衛星写真（地図）を窓の中に表示（APIキー不要） ===== */
-body.win #map{opacity:1!important;z-index:3}
+body.win #map{opacity:0!important;pointer-events:none}
 body.win #plateauCityLayer{display:none}
-
-/* API不要の窓の景色（Googleの3D地図が使えない時に自動で出る） */
-#gview{position:fixed;inset:0;z-index:3;display:none;width:100%;height:100%;pointer-events:none;background:#0b1220;filter:blur(1.1px);transform:scale(1.03)}
+#gview{position:fixed;inset:0;z-index:2;display:none;width:100%;height:100%;pointer-events:none;background:#0b1220;filter:contrast(1.06) saturate(1.1);transform:scale(1.01)}
 body.win #gview{display:block}
 html.gearth-on #gview{display:none!important}
