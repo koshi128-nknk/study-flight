@@ -111,6 +111,10 @@ map.on("styledata",()=>{
     map.addSource("doneLine",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     map.addLayer({id:"done-line",type:"line",source:"doneLine",paint:{"line-color":"#f59e0b","line-width":4.5,"line-opacity":.95}});
   }
+  if(!map.getSource("contrail")){   // 飛行機雲（2本・後ろに向かって薄くなる）
+    map.addSource("contrail",{type:"geojson",lineMetrics:true,data:{type:"FeatureCollection",features:[]}});
+    [-3.5,3.5].forEach((off,i)=>map.addLayer({id:"contrail-"+i,type:"line",source:"contrail",layout:{"line-cap":"round"},paint:{"line-width":4,"line-offset":off,"line-blur":1.8,"line-gradient":["interpolate",["linear"],["line-progress"],0,"rgba(255,255,255,0)",.55,"rgba(255,255,255,.5)",1,"rgba(255,255,255,.95)"]}}));
+  }
   if(!map.getSource("airportsPt")){
     map.addSource("airportsPt",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     map.addLayer({id:"airports-layer",type:"circle",source:"airportsPt",paint:{"circle-radius":["get","r"],"circle-color":["get","c"],"circle-stroke-width":2,"circle-stroke-color":"#fff"}});
@@ -143,6 +147,7 @@ function applyLook(){
   const th=getTheme(hourNow()),st=document.body.style;
   st.setProperty("--bf",`brightness(${th.mb.toFixed(3)}) saturate(${th.ms.toFixed(3)})`);
   st.setProperty("--star-op",th.star.toFixed(3));
+  st.setProperty("--tint",`rgba(4,9,26,${Math.max(0,Math.min(.7,1-th.mb)).toFixed(3)})`);
   st.setProperty("--city-op",th.city.toFixed(3));
   try{if(map.getLayer("lights"))map.setPaintProperty("lights","raster-opacity",F&&F.win?Math.min(.8,th.city*.85):0)}catch(e){}
   st.setProperty("--wing-filter",`brightness(${th.wb.toFixed(3)})`);
@@ -187,6 +192,29 @@ function styleMk(){
     return{type:"Feature",geometry:{type:"Point",coordinates:pos(k)},properties:{code:k,r:isAt||isTo?9:5,c:isAt?"#22c55e":isTo?"#f59e0b":"#7aa7ff"}};
   })});
 }
+let appleContrail=null,lastCt=0,ctEmpty=true,lastFrame=0;
+function altAt(p){const c=F?F.cruise:9000,ez=x=>x*x*(3-2*x);return p<.06?400+(c-400)*ez(p/.06):p>.9?400+(c-400)*ez(1-(p-.9)/.1):c}
+function setContrail(coords){
+  if(!coords.length&&ctEmpty)return;ctEmpty=!coords.length;
+  if(useApple&&appleMap){
+    if(appleContrail){appleMap.removeOverlay(appleContrail);appleContrail=null}
+    if(coords.length>1){appleContrail=new window.mapkit.PolylineOverlay(toAppleCoords(coords),{style:new window.mapkit.Style({lineWidth:7,strokeColor:"#ffffff",lineOpacity:.55})});appleMap.addOverlay(appleContrail)}
+    return;
+  }
+  const src=map.getSource("contrail");
+  if(src)src.setData({type:"FeatureCollection",features:coords.length>1?[{type:"Feature",geometry:{type:"LineString",coordinates:coords},properties:{}}]:[]});
+}
+function updateContrail(a,b,p){   // 高度が上がると飛行機雲が伸びる（約0.35秒ごとに更新）
+  if(!F||!mapReady)return;
+  const now=performance.now();if(now-lastCt<350)return;lastCt=now;
+  const k=Math.max(0,Math.min(1,(altAt(p)-4500)/3500)),dk=Math.max(1,km(a,b)),len=Math.min(p,70/dk)*k;
+  setContrail(len>.003?Array.from({length:25},(_,i)=>gc(a,b,p-len+len*i/24)):[]);
+}
+function renderWin(p,force){   // 窓の景色は「経過時間から今の位置・高度・時刻」を計算して描く
+  const a=pos(F.from),b=pos(F.to),c=gc(a,b,p),hd=brg(gc(a,b,Math.max(0,p-.01)),gc(a,b,Math.min(1,p+.01))),alt=altAt(p);
+  window.GEarth&&GEarth.update(c[1],c[0],hd,alt);
+  window.GroundView&&GroundView.update(c[1],c[0],hd,alt,hourNow()/60,{cruise:F.cruise,zoom:1/(F.wz||1),force});
+}
 function updateDoneLine(a,b,p){
   if(!mapReady)return;
   const q=Math.round(p*100);
@@ -220,7 +248,7 @@ function placePlane(p){
   updateDoneLine(a,b,p);
 }
 function drawRoute(f,t){
-  lastLinePct=-1;
+  lastLinePct=-1;setContrail([]);
   const a=pos(f),b=pos(t),pts=Array.from({length:61},(_,i)=>gc(a,b,i/60));
   if(useApple && appleMap){
     if(appleRouteOverlay){appleMap.removeOverlay(appleRouteOverlay);appleRouteOverlay=null}
@@ -267,7 +295,7 @@ function cls(){
     F&&"flying",pure&&"pure",F&&F.win&&"win",F&&F.hid&&!F.rev&&"mystery",
     S.hudHidden&&"hud-hidden",S.winStyle==="cinema"?"win-cinema":"win-photo"
   ].filter(Boolean).join(" ");
-  const wv=!!(F&&F.win&&!useApple);if(wv!==winOn){winOn=wv;setWinView(wv)}
+  const wv=false;   // 窓表示中は地図を描かない（負荷軽減）if(wv!==winOn){winOn=wv;setWinView(wv)}
   document.body.style.setProperty("--hud-col",S.hudColor||"#ffffff");
 }
 
@@ -514,20 +542,18 @@ function winCam(p){
 }
 function frameLoop(){
   if(!F)return;
+  const now=performance.now();
+  if(!F.win&&now-lastFrame<33){rafId=requestAnimationFrame(frameLoop);return}   // 地図表示は30fpsで十分
+  lastFrame=now;
   const e=el(),p=Math.min(1,e/F.total);
   if(F.hid&&!F.rev&&p>.9){F.rev=true;$("route").textContent=routeTxt();cls()}
-  placePlane(p);cam(p);if(F.win&&!useApple)winCam(p);
-  if(F.win&&(window.GEarth||window.GroundView)){
-    const a=pos(F.from),b=pos(F.to),c=gc(a,b,p),hd=brg(gc(a,b,Math.max(0,p-.01)),gc(a,b,Math.min(1,p+.01))),ez=t=>t*t*(3-2*t);
-    const alt=p<.06?400+8600*ez(p/.06):p>.9?400+8600*ez(1-(p-.9)/.1):9000;   // 離陸で上昇、着陸で降下
-    window.GEarth&&GEarth.update(c[1],c[0],hd,alt);window.GroundView&&GroundView.update(c[1],c[0],hd,alt,hourNow()/60);
-  }
-  if(F.win)updateRealisticCabinMotion(e,p);
+  if(F.win){renderWin(p,false);updateRealisticCabinMotion(e,p)}   // 窓表示：窓の景色だけ描く
+  else{placePlane(p);cam(p);updateContrail(pos(F.from),pos(F.to),p)}   // 地図表示：窓は描かず、地図だけ更新
   if(p>=1){land();return}
   rafId=requestAnimationFrame(frameLoop);
 }
 function start(){
-  F={from:P.from,to:P.to,hid:P.hid,rev:false,total:S.dur*6e4,acc:0,t0:Date.now(),run:true,seat:S.seat,goal:S.goal,min:S.dur,win:true,zb:7.2,pin:false};
+  F={from:P.from,to:P.to,hid:P.hid,rev:false,total:S.dur*6e4,acc:0,t0:Date.now(),run:true,seat:S.seat,goal:S.goal,min:S.dur,win:true,zb:7.2,pin:false,cruise:Math.max(3800,Math.min(10000,2800+km(pos(P.from),pos(P.to))*10))};
   lastCamUpdate=0;window.GEarth&&GEarth.init();
   $("pass").classList.add("hide");pure=false;if(!useApple)map.dragPan.disable();
   drawRoute(F.from,F.to);styleMk();cls();applyLook();if(!useApple)map.resize();
@@ -578,10 +604,11 @@ $("bWin").onclick=()=>{
   if(!F)return;
   F.win=!F.win;F.zb=F.win?8.2:7.2;cls();if(!useApple)map.resize();
   $("bWin").textContent=F.win?"地図表示":"窓表示";
-  cam(Math.min(1,el()/F.total),true);
+  const pp=Math.min(1,el()/F.total);
+  if(F.win)renderWin(pp,true);else{placePlane(pp);cam(pp,true);lastCt=0;updateContrail(pos(F.from),pos(F.to),pp)}
 };
-$("bZm").onclick=()=>{if(!F)return;if(F.win&&!useApple){F.wz=Math.min(2.5,(F.wz||1)*1.35);lastWin=0;return}F.zb=Math.max(5.5,F.zb-0.8);cam(Math.min(1,el()/F.total),true)};
-$("bZp").onclick=()=>{if(!F)return;if(F.win&&!useApple){F.wz=Math.max(.25,(F.wz||1)/1.35);lastWin=0;return}F.zb=Math.min(12,F.zb+0.8);cam(Math.min(1,el()/F.total),true)};
+$("bZm").onclick=()=>{if(!F)return;if(F.win&&!useApple){F.wz=Math.min(2.5,(F.wz||1)*1.35);renderWin(Math.min(1,el()/F.total),true);return}F.zb=Math.max(5.5,F.zb-0.8);cam(Math.min(1,el()/F.total),true)};
+$("bZp").onclick=()=>{if(!F)return;if(F.win&&!useApple){F.wz=Math.max(.25,(F.wz||1)/1.35);renderWin(Math.min(1,el()/F.total),true);return}F.zb=Math.min(12,F.zb+0.8);cam(Math.min(1,el()/F.total),true)};
 let lt=0;document.addEventListener("click",()=>{if(pure){if(Date.now()-lt<350){pure=false;cls()}lt=Date.now()}});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&pure){pure=false;cls()}});
 $("toHome").onclick=()=>$("landed").classList.add("hide");

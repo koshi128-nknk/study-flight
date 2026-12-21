@@ -57,6 +57,20 @@
     for (let i = 0; i < MW * MH; i++) UR[i] = d[i * 4] / 255;
   })();
 
+  /* 山地ラスタ（アルプス・東北・北海道中央・九州山地・富士山など） [経度,緯度,半径(度),高さ] */
+  const MT = new Float32Array(MW * MH);
+  (() => {
+    const c = document.createElement("canvas"); c.width = MW; c.height = MH;
+    const x = c.getContext("2d"); x.globalCompositeOperation = "lighter";
+    [[137.75,36.2,1.0,1],[138.0,35.7,.7,.7],[140.7,39.5,1.1,.7],[142.9,43.6,.9,.8],[138.73,35.36,.16,1],[131.1,32.9,.35,.6],[130.9,32.3,.5,.6],[133.5,33.8,.6,.5],[135.9,34.1,.5,.5],[139.0,37.0,.7,.55],[136.8,35.9,.5,.45],[130.55,30.35,.12,.8],[143.9,43.7,.5,.5],[141.2,42.7,.5,.4]].forEach(([lo, la, r, h]) => {
+      const px = (lo - 122) * 20, py = (46 - la) * 20, rp = r * 20, g = x.createRadialGradient(px, py, 0, px, py, rp);
+      g.addColorStop(0, `rgba(255,255,255,${h})`); g.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = g; x.fillRect(px - rp, py - rp, 2 * rp, 2 * rp);
+    });
+    const dd = x.getImageData(0, 0, MW, MH).data;
+    for (let i = 0; i < MW * MH; i++) MT[i] = Math.min(1, dd[i * 4] / 255);
+  })();
+
   function samp(a, lo, la) {
     const x = (lo - 122) * 20 - .5, y = (46 - la) * 20 - .5;
     if (x < 0 || y < 0 || x >= MW - 1 || y >= MH - 1) return 0;
@@ -187,175 +201,203 @@
     return x.map((n, j) => lerp(n, y[j], t));
   }
 
-  let W = 0, H = 0, img = null, last = 0;
+  const NAMES = ["東京","横浜","千葉","さいたま","大阪","神戸","京都","名古屋","福岡","北九州","札幌","仙台","広島","新潟","静岡","岡山","熊本","鹿児島","那覇","松山","金沢","宇都宮","宮崎","長崎","大分","高松","高知","富山","松本","秋田","青森","函館","旭川","釧路","盛岡","福島","山形","佐賀","長野","大津","浜松","山口","徳島","久留米"];
+  const wrap = a => { a %= 2 * Math.PI; if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI; return a; };
+  const infoEl = document.getElementById("gInfo");
+  // 画質は自動調整（重い端末では解像度を下げ、余裕があれば上げる）
+  let W = 0, H = 0, img = null, last = 0, qH = 220, avg = 18, infoAt = 0, vxs = null;
+
   function size() {
-    H = 320;
-    W = Math.max(110, Math.round(H * innerWidth / innerHeight));
-    cvs.width = W;
-    cvs.height = H;
+    H = Math.round(qH);
+    W = Math.max(100, Math.round(H * innerWidth / innerHeight));
+    cvs.width = W; cvs.height = H;
     img = ctx.createImageData(W, H);
+    vxs = new Float32Array(W);
+    for (let x = 0; x < W; x++) { const dx = (x + .5) / W * 2 - 1; vxs[x] = dx * dx; }
+  }
+  function nearest(lat, lng) {
+    let bi = 0, bd = 1e9; const kx = Math.cos(lat * R);
+    for (let i = 0; i < CITY.length; i++) {
+      const dx = (CITY[i][0] - lng) * kx, dy = CITY[i][1] - lat, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return [NAMES[bi] || "", Math.sqrt(bd) * 111];
   }
 
-  function update(lat, lng, hd, alt, hr) {
+  /* lat,lng=機体位置 / hd=機首方位 / alt=高度(m) / hr=時刻(0-24) / o={cruise,zoom,force} */
+  function update(lat, lng, hd, alt, hr, o) {
+    o = o || {};
     if (!document.body.classList.contains("win") || document.documentElement.classList.contains("gearth-on")) return;
     const now = performance.now();
-    if (now - last < 45) return;
+    if (!o.force && now - last < (avg > 26 ? 64 : 40)) return;
     last = now;
+    const tw = Math.max(100, Math.round(Math.round(qH) * innerWidth / innerHeight));
+    if (!img || H !== Math.round(qH) || W !== tw) size();
 
-    const targetW = Math.max(110, Math.round(320 * innerWidth / innerHeight));
-    if (!img || W !== targetW) size();
+    const v = look(hr), hk = alt / 1000;
+    const vb = (hd + 90) * R, fE = Math.sin(vb), fN = Math.cos(vb), rE = Math.cos(vb), rN = -Math.sin(vb);
+    const zoom = o.zoom || 1, pitch = 25 * R, ty = Math.tan(29 * R) / zoom, tx = ty * W / H;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), kx = 111 * Math.cos(lat * R);
+    const lt = v[0], hz = [v[9], v[10], v[11]], tp = [hz[0] * .30, hz[1] * .44, hz[2] * .80], ta = v[8], night = v[12], d = img.data;
 
-    const v = look(hr);
-    const hk = alt / 1000;
-    const vb = (hd + 90) * R;
-    const fE = Math.sin(vb), fN = Math.cos(vb), rE = Math.cos(vb), rN = -Math.sin(vb);
-    const pitch = 25 * R, ty = Math.tan(29 * R), tx = ty * W / H;
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const kx = 111 * Math.cos(lat * R);
-    const y0 = (.5 - Math.tan(pitch) / (2 * ty)) * H;
+    /* 太陽と月（方位は北=0・東=90°） */
+    const sunEl = 62 * Math.sin(Math.PI * (hr - 6) / 12) * R, sunAz = (90 + (hr - 6) * 15) * R;
+    const sunUp = sunEl > 0 ? cl(sunEl / .35) : 0;
+    const moonEl = cl(-sunEl * .8 + .2, .15, .9), moonAz = sunAz + Math.PI;
+    const sdx = Math.sin(sunAz) / Math.cos(lat * R) * .006, sdy = Math.cos(sunAz) * .006;
+    const sunCol = sunEl > .5 ? [255, 246, 222] : [255, 176, 110];
 
-    const windLon = (now * 0.0000042) % 10;
-    const windLat = (now * 0.0000016) % 10;
-    const lt = v[0];
-    const hz = [v[9], v[10], v[11]];
-    const tp = [hz[0] * .30, hz[1] * .44, hz[2] * .80];
-    const ta = v[8];
-    const nightAmt = v[12];
-    const d = img.data;
+    /* 雲の層：底〜頂（約1.3〜3.2km）。層より上＝雲海、層の中＝真っ白、層より下＝雲の下 */
+    const seed = (Math.floor(Date.now() / 864e5) % 97) * 3.1;
+    const cb = 1.3 + .5 * vn(lng * 1.3, lat * 1.3), ct = cb + 1.4, cov0 = .3 + .55 * vn(lng * 1.1 + seed, lat * 1.1);
+    const above = hk > ct + .08;
+    const fin = smooth(cl((hk - (cb - .25)) / .5)) * (1 - smooth(cl((hk - (ct - .1)) / .45))) * (.4 + .6 * cov0);
+    const amb = hk < cb ? 1 - .22 * cov0 : 1;
+    const windLon = (now * .0000042) % 10, windLat = (now * .0000016) % 10;
+    const shadowK = above && sunEl > .12 ? Math.min(60, ct / Math.tan(sunEl)) : 0;
 
     for (let y = 0; y < H; y++) {
-      const u = -((y + .5) / H - .5) * 2 * ty;
-      const vv = -sp + u * cp;
+      const u = -((y + .5) / H - .5) * 2 * ty, vv = -sp + u * cp, hf = cp + u * sp, vy = ((y + .5) / H * 2 - 1) ** 2;
 
-      // 空・水平線・星
+      /* ---- 空 ---- */
       if (vv >= -1e-4) {
-        const s = cl(y / Math.max(1, y0));
-        const horizonGlow = Math.exp(-Math.pow((s - .92) / .14, 2));
         for (let x = 0; x < W; x++) {
-          const i = (y * W + x) * 4;
-          const starSeed = h2(x + 17, y + 31);
-          const star = nightAmt > .25 && s < .78 && starSeed > .993 ? 255 * (1 - s * 1.15) : 0;
-          const r = lerp(tp[0], hz[0], s) + hz[0] * .22 * horizonGlow + star;
-          const g = lerp(tp[1], hz[1], s) + hz[1] * .19 * horizonGlow + star;
-          const b = lerp(tp[2], hz[2], s) + hz[2] * .16 * horizonGlow + star;
-          d[i] = cl(r, 0, 255);
-          d[i + 1] = cl(g, 0, 255);
-          d[i + 2] = cl(b, 0, 255);
-          d[i + 3] = 255;
+          const i = (y * W + x) * 4, r0 = ((x + .5) / W - .5) * 2 * tx;
+          const az = vb + Math.atan2(r0, hf), el = Math.atan2(vv, Math.hypot(hf, r0));
+          const k = Math.pow(1 - cl(el / .95), 1.9);
+          let r = lerp(tp[0], hz[0], k), g = lerp(tp[1], hz[1], k), b = lerp(tp[2], hz[2], k);
+          if (sunEl > -.12) {   // 太陽のグロー
+            const da = wrap(az - sunAz) * Math.cos(el), de = el - sunEl, q = da * da + de * de;
+            const gl = Math.exp(-q / .16) * .55 + Math.exp(-q / .006) * .9, disc = q < .0011 ? 2.2 : 0;
+            const vis = cl((sunEl + .12) / .2);
+            r += sunCol[0] * (gl + disc) * vis * .6; g += sunCol[1] * (gl + disc) * vis * .6; b += sunCol[2] * (gl + disc) * vis * .6;
+          }
+          if (night > .25) {
+            const sd = h2(x + 17, y + 31);
+            if (sd > .993 && k < .75) { const tw2 = (.7 + .3 * Math.sin(now * .004 + sd * 90)) * 255 * (1 - k * 1.3); r += tw2; g += tw2; b += tw2; }
+            const da = wrap(az - moonAz) * Math.cos(el), de = el - moonEl, q = da * da + de * de;   // 月
+            const m = (q < .0006 ? 1.6 : 0) + Math.exp(-q / .03) * .22;
+            r += 235 * m * night; g += 238 * m * night; b += 250 * m * night;
+          }
+          if (fin > .01) {   // 雲の中
+            const stk = vn(x * .07 + now * .0007, y * .28) * .5 + vn(x * .2 - now * .0011, y * .06) * .5, cc = lt * (214 + 34 * stk);
+            r = lerp(r, cc * .97, fin); g = lerp(g, cc, fin); b = lerp(b, cc * 1.03, fin);
+          }
+          d[i] = cl(r, 0, 255); d[i + 1] = cl(g, 0, 255); d[i + 2] = cl(b, 0, 255); d[i + 3] = 255;
         }
         continue;
       }
 
-      // 海・陸・地区の細かい建物・流れる雲・夜の街明かり
-      const t = hk / -vv;
-      const fwd = (cp + u * sp) * t;
+      /* ---- 地表・雲海 ---- */
+      const t = hk / -vv, fwd = hf * t;
       const pf = (t * 2 * ty / H) / Math.max(.12, -vv);
       const lod = Math.pow(2, Math.round(Math.log2(Math.max(.08, pf * 1.25))));
       const lseed = Math.round(Math.log2(lod)) * 37;
-      // 近い距離（低空〜中空）では細かい建物・道路を描画
-      const showBuildings = t < 52;
+      const bdt = cl(1 - (pf - .04) / .1), showBuildings = bdt > .02, near = t < 40;
+      const tc = above ? (hk - ct) / -vv : 0, fwdc = hf * tc, fogRow = 1 - Math.exp(-Math.hypot(fwd, 0) / 150);
 
       for (let x = 0; x < W; x++) {
-        const lat_ = ((x + .5) / W - .5) * 2 * tx * t;
-        const E = fE * fwd + rE * lat_;
-        const N = fN * fwd + rN * lat_;
-        const lo = lng + E / kx;
-        const la = lat + N / 111;
-        const i = (y * W + x) * 4;
-
-        const coastJitterX = (vn(lo * 32, la * 32) - .5) * .04;
-        const coastJitterY = (vn(lo * 32 + 9, la * 32) - .5) * .04;
-        const lm = samp(LD, lo + coastJitterX, la + coastJitterY);
-
+        const rr = ((x + .5) / W - .5) * 2 * tx, lat_ = rr * t;
+        const E = fE * fwd + rE * lat_, N = fN * fwd + rN * lat_;
+        const lo = lng + E / kx, la = lat + N / 111, i = (y * W + x) * 4;
+        const lm = samp(LD, lo + (vn(lo * 32, la * 32) - .5) * .04, la + (vn(lo * 32 + 9, la * 32) - .5) * .04);
         let r, g, b, ur = 0, extraLight = 0;
-        if (lm < .5) {
-          // 海（波のゆらぎ＋浅瀬のターコイズ＋太陽/月の反射）
-          const wave = fbm(lo * 55 + windLon * 2, la * 55, 2) * 18;
-          const sh = cl((lm - .18) / .32);
-          const glint = Math.pow(cl(vn(lo * 90 + windLon * 4, la * 90)), 6) * 24 * lt;
-          r = 16 + wave + sh * 34 + glint;
-          g = 58 + wave + sh * 50 + glint;
-          b = 112 + wave + sh * 36 + glint;
-        } else {
-          const el = fbm(lo * 14, la * 14, 3);
-          const fieldPattern = vn(lo * 220, la * 220);
-          ur = samp(UR, lo, la);
-          // ベース地形（農地・森・山の陰影）
-          r = 52 + el * 64 + (fieldPattern - .5) * 16;
-          g = 96 + el * 26 + (fieldPattern - .5) * 14;
-          b = 46 + el * 24;
 
-          if (ur > 0.08 && showBuildings) {
-            const dist = sampleDistrict(lo, la, ur, nightAmt);
-            const blend = cl(ur * 1.4) * cl(1 - (t - 18) / 34, 0.2, 1);
-            if (dist.isRoad) {
-              r = lerp(r, 78, blend);
-              g = lerp(g, 82, blend);
-              b = lerp(b, 88, blend);
-              extraLight = dist.light;
-            } else if (dist.isBuilding) {
-              r = lerp(r, dist.r, blend);
-              g = lerp(g, dist.g, blend);
-              b = lerp(b, dist.b, blend);
-              extraLight = dist.light;
-            } else if (dist.isPark) {
-              r = lerp(r, 64, blend);
-              g = lerp(g, 118, blend);
-              b = lerp(b, 62, blend);
-            } else {
-              r = lerp(r, 112 * dist.shade, blend);
-              g = lerp(g, 114 * dist.shade, blend);
-              b = lerp(b, 116 * dist.shade, blend);
-              extraLight = dist.light;
+        if (lm < .5) {
+          /* 海：波・浅瀬・太陽の反射 */
+          const wave = vn(lo * 55 + windLon * 2, la * 55) * 18, sh = cl((lm - .18) / .32);
+          r = 16 + wave + sh * 34; g = 58 + wave + sh * 50; b = 112 + wave + sh * 36;
+          if (sunEl > .03) {
+            const da = wrap(Math.atan2(E, N) - sunAz);
+            if (da > -.7 && da < .7) {
+              const alpha = Math.atan2(hk, Math.hypot(fwd, lat_)), dal = alpha - sunEl;
+              const gl = Math.exp(-((da / .2) * (da / .2)) - ((dal / .13) * (dal / .13))) * (.35 + .65 * vn(lo * 130 + windLon * 5, la * 130)) * sunUp;
+              r += sunCol[0] * gl * .9; g += sunCol[1] * gl * .85; b += sunCol[2] * gl * .7;
             }
-          } else if (ur > 0.04) {
-            // 遠景の市街地（灰色っぽい広がり）
+          }
+        } else {
+          const mt = samp(MT, lo, la), hb = vn(lo * 14, la * 14) * .62 + vn(lo * 45, la * 45) * .38, hh = hb * (.5 + mt * 1.1), el = cl(hh, 0, 1.1) * .9;
+          ur = samp(UR, lo, la);
+          r = 52 + el * 64; g = 96 + el * 26; b = 46 + el * 24;
+          if (near) { const fp = (vn(lo * 220, la * 220) - .5); r += fp * 16; g += fp * 14; }
+          const rock = cl((hh - .55) * 3) * cl(mt * 2), snow = cl((hh - .78) * 7) * cl(mt * 2.2);
+          r = lerp(r, 112, rock); g = lerp(g, 104, rock); b = lerp(b, 92, rock);
+          r = lerp(r, 238, snow); g = lerp(g, 242, snow); b = lerp(b, 246, snow);
+          if (sunUp > 0 && t < 160) {   // 地形の陰影
+            const h2v = (vn((lo + sdx) * 14, (la + sdy) * 14) * .62 + vn((lo + sdx) * 45, (la + sdy) * 45) * .38) * (.5 + mt * 1.1);
+            const sh = 1 + cl((h2v - hh) * 14, -.45, .45) * sunUp; r *= sh; g *= sh; b *= sh;
+          }
+          if (ur > .08 && showBuildings) {
+            const dist = sampleDistrict(lo, la, ur, night), blend = cl(ur * 1.4) * cl(1 - (t - 18) / 34, .2, 1) * bdt;
+            if (dist.isRoad) { r = lerp(r, 78, blend); g = lerp(g, 82, blend); b = lerp(b, 88, blend); extraLight = dist.light; }
+            else if (dist.isBuilding) { r = lerp(r, dist.r, blend); g = lerp(g, dist.g, blend); b = lerp(b, dist.b, blend); extraLight = dist.light; }
+            else if (dist.isPark) { r = lerp(r, 64, blend); g = lerp(g, 118, blend); b = lerp(b, 62, blend); }
+            else { r = lerp(r, 112 * dist.shade, blend); g = lerp(g, 114 * dist.shade, blend); b = lerp(b, 116 * dist.shade, blend); extraLight = dist.light; }
+          } else if (ur > .04) {
             const uu = cl(ur * 1.15) * (.82 + vn(lo * 60, la * 60) * .28);
-            r = lerp(r, 152, uu);
-            g = lerp(g, 148, uu);
-            b = lerp(b, 144, uu);
+            r = lerp(r, 152, uu); g = lerp(g, 148, uu); b = lerp(b, 144, uu);
+          }
+        }
+        r *= lt * amb; g *= lt * amb; b *= lt * amb;
+
+        /* 雲の影（雲海の上を飛んでいる時、地表に落ちる影） */
+        if (shadowK > 0 && lm >= .5) {
+          const cs = fbm((lo + sdx / .006 * shadowK / kx + windLon) * 6 + 50, (la + sdy / .006 * shadowK / 111 + windLat) * 6, 2);
+          const sa = smooth(cl((cs - (.80 - cov0 * .42)) / .14)) * .5 * sunUp;
+          r *= 1 - sa; g *= 1 - sa; b *= 1 - sa;
+        }
+
+        /* 雲海：層の上から見下ろす雲の頂（地表より手前にあるので視差が出る） */
+        let ca = 0;
+        if (above) {
+          const lc = ((x + .5) / W - .5) * 2 * tx * tc;
+          const cE = fE * fwdc + rE * lc, cN = fN * fwdc + rN * lc, clo = lng + cE / kx, cla = lat + cN / 111;
+          const covp = .3 + .55 * vn(clo * 1.1 + seed, cla * 1.1), px = (clo + windLon) * 6 + 50, py = (cla + windLat) * 6;
+          const cd = fbm(px * 1.6, py * 1.6, 4), cdE = fbm(px * 1.6 + Math.sin(sunAz) * .09, py * 1.6 + Math.cos(sunAz) * .09, 2);
+          ca = smooth(cl((cd - (.80 - covp * .42)) / .14)) * .95;
+          if (ca > .01) {
+            const shade = cl(.93 + (cdE - cd) * 6, .72, 1.06), cc = 255 * lt * shade * (.92 + .1 * cd);
+            r = lerp(r, cc, ca); g = lerp(g, cc * .995, ca); b = lerp(b, cc * 1.02, ca);
           }
         }
 
-        r *= lt; g *= lt; b *= lt;
-
-        // 流れる雲（陰影つき・少し高さを感じさせる層）
-        const clo = lo + windLon;
-        const cla = la + windLat;
-        const cd = fbm(clo * 7 + 50, cla * 7, 3);
-        const cdEdge = fbm(clo * 7 + 50.03, cla * 7 - 0.02, 2);
-        const ca = cl((cd - .63) * 3.2) * .88;
-        const shade = cl((cdEdge - cd) * 4.2 + .56, .48, 1);
-        const cloudCol = 255 * lt * shade;
-        r = lerp(r, cloudCol, ca);
-        g = lerp(g, cloudCol, ca);
-        b = lerp(b, cloudCol, ca);
-
-        // 夜の街明かり（建物ごとの灯り＋遠景の点群）
-        if (lm >= .5 && nightAmt > .02) {
-          const X = lo * 91, Y = la * 111;
-          const cx = Math.floor(X / lod) + lseed, cy = Math.floor(Y / lod);
-          const dens = .52 * Math.pow(ur, 1.2) + .016;
-          const dot = h2(cx, cy) > 1 - dens ? .62 + .38 * h2(cx + 7, cy + 3) : 0;
-          const li = (dot + ur * ur * .24 + extraLight * .9) * nightAmt * (1 - ca * .85);
-          r += 255 * li;
-          g += 206 * li;
-          b += 120 * li;
+        /* 夜の街明かり */
+        if (lm >= .5 && night > .02) {
+          const X = lo * 91, Y = la * 111, cx = Math.floor(X / lod) + lseed, cy = Math.floor(Y / lod);
+          const dens = .30 * Math.pow(ur, 1.5) + .012, dot = h2(cx, cy) > 1 - dens ? .55 + .45 * h2(cx + 7, cy + 3) : 0;
+          const li = (dot + ur * ur * .13 + extraLight * .9) * night * (1 - ca * .9);
+          r += 255 * li; g += 206 * li; b += 120 * li;
         }
 
-        r = lerp(r, v[5], ta);
-        g = lerp(g, v[6], ta);
-        b = lerp(b, v[7], ta);
-
+        r = lerp(r, v[5], ta); g = lerp(g, v[6], ta); b = lerp(b, v[7], ta);
         const fog = Math.min(.93, 1 - Math.exp(-Math.hypot(fwd, lat_) / 150));
-        d[i] = cl(lerp(r, hz[0], fog), 0, 255);
-        d[i + 1] = cl(lerp(g, hz[1], fog), 0, 255);
-        d[i + 2] = cl(lerp(b, hz[2], fog), 0, 255);
-        d[i + 3] = 255;
+        r = lerp(r, hz[0], fog); g = lerp(g, hz[1], fog); b = lerp(b, hz[2], fog);
+
+        if (fin > .01) {   // 雲の中
+          const stk = vn(x * .07 + now * .0007, y * .28) * .5 + vn(x * .2 - now * .0011, y * .06) * .5, cc = lt * (214 + 34 * stk);
+          r = lerp(r, cc * .97, fin); g = lerp(g, cc, fin); b = lerp(b, cc * 1.03, fin);
+        }
+        const vg = 1 - .3 * (vxs[x] * .6 + vy * .4);   // 窓ガラスのふち暗さ
+        d[i] = cl(r * vg, 0, 255); d[i + 1] = cl(g * vg, 0, 255); d[i + 2] = cl(b * vg, 0, 255); d[i + 3] = 255;
       }
     }
-
     ctx.putImageData(img, 0, 0);
+    document.body.style.setProperty("--nl", night.toFixed(2));
+
+    /* 負荷に応じて解像度を自動調整 */
+    avg = avg * .85 + (performance.now() - now) * .15;
+    if (avg > 30 && qH > 130) qH = Math.max(130, qH * .9);
+    else if (avg < 13 && qH < 260) qH = Math.min(260, qH * 1.06);
+
+    /* 現在地の表示 */
+    if (infoEl && now - infoAt > 800) {
+      infoAt = now;
+      const [nm, dk] = nearest(lat, lng), onLand = samp(LD, lng, lat) > .5;
+      const place = dk < 45 ? nm + "付近上空" : onLand ? "山間部上空" : "海上";
+      const cloud = fin > .35 ? "　☁ 雲の中" : hk > ct ? "　☁ 雲の上" : hk < cb ? "" : "　☁ 雲の層";
+      const spd = Math.round(240 + 560 * cl((alt - 500) / 6000));
+      infoEl.textContent = `🛩 ${place} ・ 高度 ${(Math.round(alt / 100) * 100).toLocaleString()}m ・ ${spd}km/h${cloud}`;
+    }
   }
 
   window.GroundView = { update };

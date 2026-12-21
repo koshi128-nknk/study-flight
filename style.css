@@ -153,3 +153,17 @@ body.win #plateauCityLayer{display:none}
 #gview{position:fixed;inset:0;z-index:2;display:none;width:100%;height:100%;pointer-events:none;background:#0b1220;filter:contrast(1.06) saturate(1.1);transform:scale(1.01)}
 body.win #gview{display:block}
 html.gearth-on #gview{display:none!important}
+
+/* ===== v10：軽量化と窓の追加表現 ===== */
+#skyScene{display:none!important}
+body.flying .glass,body.flying #ctl button,body.flying #hrTxt2{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.flying #hud.glass{background:rgba(9,16,38,.8)}
+body.flying #ctl button{background:rgba(9,16,38,.85)}
+body.flying:not(.pure) #map{filter:none!important}
+#gInfo{margin-top:2px;font-size:.78rem;color:#cfe0ff}
+body:not(.win) #gInfo{display:none}
+.wing-strobe{position:absolute;inset:50% auto auto 50%;width:min(160vw,115vh);aspect-ratio:1447/1087;transform:translate(-50%,-47.6%);pointer-events:none;opacity:calc(.35 + var(--nl,0)*.65)}
+.wing-strobe i,.wing-strobe b{position:absolute;border-radius:50%;aspect-ratio:1}
+.wing-strobe i{left:50.9%;top:39.2%;width:1.6%;background:radial-gradient(circle,#fff 0,rgba(255,255,255,.6) 35%,transparent 70%);opacity:0;animation:strobe 1.7s infinite}
+.wing-strobe b{left:51.2%;top:40.6%;width:1%;background:radial-gradient(circle,#7dffb0 0,rgba(60,255,140,.55) 40%,transparent 72%)}
+@keyframes strobe{0%,100%{opacity:0}4%{opacity:1}9%{opacity:0}14%{opacity:1}20%{opacity:0}}

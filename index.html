@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>StudyFlight</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head><body>
 <div id="map"></div>
 <div id="rangeOverlay" aria-hidden="true"><div id="rangePulse"></div></div>
@@ -28,6 +28,7 @@
 <div id="cabinWindow" aria-hidden="true">
   <div id="cabinSwayBox">
     <div class="cabin-wall"></div>
+    <div class="wing-strobe" aria-hidden="true"><i></i><b></b></div>
     <div class="cabin-oval-frame">
       <div class="cabin-oval-shade"></div>
       <div class="cabin-oval-rim"></div>
@@ -126,6 +127,7 @@
   <div class="mute" id="route"></div><div id="time">00:00</div><div id="goalTxt" class="mute"></div>
   <div class="bar"><i id="prog"></i></div>
   <div class="mute"><span id="phase"></span> ・ 到着予定 <span id="eta"></span> ・ <span id="pct"></span></div>
+  <div id="gInfo"></div>
 </section>
 <div id="ctl">
   <button id="bWin" type="button">窓表示</button><button id="bZm" type="button">－</button><button id="bZp" type="button">＋</button>
@@ -150,5 +152,5 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="config.js?v=17"></script><script src="gearth.js?v=1"></script><script src="groundview.js?v=3"></script><script src="airports.js"></script><script src="app.js?v=22"></script>
+<script src="config.js?v=17"></script><script src="gearth.js?v=1"></script><script src="groundview.js?v=4"></script><script src="airports.js"></script><script src="app.js?v=23"></script>
 </body></html>
