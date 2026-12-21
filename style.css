@@ -167,3 +167,7 @@ body:not(.win) #gInfo{display:none}
 .wing-strobe i{left:50.9%;top:39.2%;width:1.6%;background:radial-gradient(circle,#fff 0,rgba(255,255,255,.6) 35%,transparent 70%);opacity:0;animation:strobe 1.7s infinite}
 .wing-strobe b{left:51.2%;top:40.6%;width:1%;background:radial-gradient(circle,#7dffb0 0,rgba(60,255,140,.55) 40%,transparent 72%)}
 @keyframes strobe{0%,100%{opacity:0}4%{opacity:1}9%{opacity:0}14%{opacity:1}20%{opacity:0}}
+
+/* 操作ボタンの自動非表示（タップで再表示） */
+#ctl{transition:opacity .35s ease,transform .35s ease}
+body.ctl-hidden #ctl{opacity:0;pointer-events:none;transform:translate(-50%,14px)}

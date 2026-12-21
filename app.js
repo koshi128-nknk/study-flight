@@ -1,7 +1,7 @@
 (()=>{
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0"),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
 const SEATS=["暗記","問題演習","読解・ノート","レポート・作文"],KEYS=Object.keys(AP);
-let S={at:"KOJ",to:"KMI",dur:19,seat:0,goal:"",log:[],stamps:{},hm:null,rand:false,plateau:true,winStyle:"photo",hudColor:"#ffffff",hudHidden:false};
+let S={at:"KOJ",to:"KMI",dur:19,seat:0,goal:"",log:[],stamps:{},hm:null,rand:false,plateau:true,winStyle:"photo",hudColor:"#ffffff",hudHidden:false,autoHide:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem("sf2")||"{}"))}catch(e){}
 if(!AP[S.at])S.at="HND";
 const save=()=>{try{localStorage.setItem("sf2",JSON.stringify(S))}catch(e){}};
@@ -91,6 +91,7 @@ function hourNow(){
   return F?(base+Math.floor(el()/60000))%1440:base;
 }
 
+let ctlHidden=false,ctlTimer=null;
 let F=null,P=null,pure=false,mapReady=false,uiTimer=null,rafId=null,endArm=0,wl=null,lastCamUpdate=0,lastLinePct=-1;
 let appleMap=null,useApple=false,appleRouteOverlay=null,appleDoneOverlay=null,applePlaneAnnot=null,appleAnnots=[];
 const planeEl=document.createElement("div");planeEl.className="plane";
@@ -293,7 +294,7 @@ function setWinView(on){
 function cls(){
   document.body.className=[
     F&&"flying",pure&&"pure",F&&F.win&&"win",F&&F.hid&&!F.rev&&"mystery",
-    S.hudHidden&&"hud-hidden",S.winStyle==="cinema"?"win-cinema":"win-photo"
+    S.hudHidden&&"hud-hidden",ctlHidden&&"ctl-hidden",S.winStyle==="cinema"?"win-cinema":"win-photo"
   ].filter(Boolean).join(" ");
   const wv=false;   // 窓表示中は地図を描かない（負荷軽減）if(wv!==winOn){winOn=wv;setWinView(wv)}
   document.body.style.setProperty("--hud-col",S.hudColor||"#ffffff");
@@ -559,6 +560,7 @@ function start(){
   drawRoute(F.from,F.to);styleMk();cls();applyLook();if(!useApple)map.resize();
   $("route").textContent=routeTxt();$("goalTxt").textContent=F.goal?"目標：「"+F.goal+"」":"";
   $("bWin").textContent=F.win?"地図表示":"窓表示";$("bPause").textContent="一時停止";$("bEnd").textContent="終了";
+  $("bCtlHide").textContent=S.autoHide?"操作を自動で隠す：ON":"操作を自動で隠す";ctlHidden=false;armCtl();
   try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>wl=l).catch(()=>{})}catch(e){}
   clearInterval(uiTimer);uiTimer=setInterval(tickUi,250);tickUi();cam(0,true);
   cancelAnimationFrame(rafId);rafId=requestAnimationFrame(frameLoop);
@@ -574,7 +576,7 @@ function tickUi(){
 }
 function stop(){clearInterval(uiTimer);cancelAnimationFrame(rafId);try{wl&&wl.release()}catch(e){}sound(false);document.title="StudyFlight"}
 function cleanup(){
-  F=null;pure=false;cls();
+  F=null;pure=false;clearTimeout(ctlTimer);ctlHidden=false;cls();
   if(!useApple){map.dragPan.enable();map.setPitch(0);map.setBearing(0);map.resize()}
   styleMk();applyLook();ui();route();
 }
@@ -598,6 +600,19 @@ $("bEnd").onclick=()=>{
   if(Date.now()<endArm){stop();cleanup();return}
   endArm=Date.now()+3000;$("bEnd").textContent="もう一度で中断";
   setTimeout(()=>{if(F)$("bEnd").textContent="終了"},3000);
+};
+/* 操作ボタンの自動非表示：ONにすると、触らずに4秒たつと消え、画面をタップすると戻る */
+function armCtl(){
+  clearTimeout(ctlTimer);
+  if(!F||!S.autoHide)return;
+  ctlTimer=setTimeout(()=>{if(!F||!S.autoHide)return;if(F.run){ctlHidden=true;cls()}else armCtl()},4000);
+}
+function wakeCtl(){if(ctlHidden){ctlHidden=false;cls()}armCtl()}
+document.addEventListener("pointerdown",()=>{if(F)wakeCtl()},true);
+$("bCtlHide").onclick=()=>{
+  S.autoHide=!S.autoHide;save();
+  $("bCtlHide").textContent=S.autoHide?"操作を自動で隠す：ON":"操作を自動で隠す";
+  if(S.autoHide)armCtl();else clearTimeout(ctlTimer);
 };
 $("bPure").onclick=e=>{e.stopPropagation();pure=!pure;cls()};
 $("bWin").onclick=()=>{
