@@ -296,3 +296,12 @@ body.win #wingScene,body.win .cabin-oval-frame{display:none}
   box-shadow:inset 40px 0 40px -14px #2e2e2f,inset -40px 0 40px -14px #2e2e2f,inset 0 -40px 40px -14px #2e2e2f,inset 0 10px 12px -8px #2e2e2f,0 0 0 200vmax #2e2e2f;filter:var(--wing-filter,brightness(1));transition:filter .6s ease}
 #gAttr{position:fixed;left:10px;bottom:4px;z-index:6;font-size:10px;color:#fffc;display:none;pointer-events:none}
 html.gearth-on body.win #gAttr{display:block}
+
+/* ===== 窓の景色：衛星写真（地図）を窓の中に表示（APIキー不要） ===== */
+body.win #map{opacity:1!important;z-index:3}
+body.win #plateauCityLayer{display:none}
+
+/* API不要の窓の景色（Googleの3D地図が使えない時に自動で出る） */
+#gview{position:fixed;inset:0;z-index:3;display:none;width:100%;height:100%;pointer-events:none;background:#0b1220;filter:blur(1.1px);transform:scale(1.03)}
+body.win #gview{display:block}
+html.gearth-on #gview{display:none!important}

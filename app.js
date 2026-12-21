@@ -1,6 +1,6 @@
 (()=>{
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0"),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
-const SEATS=["暗記","読書","模擬問題","ワーク"],KEYS=Object.keys(AP);
+const SEATS=["暗記","問題演習","読解・ノート","レポート・作文"],KEYS=Object.keys(AP);
 let S={at:"KOJ",to:"KMI",dur:19,seat:0,goal:"",log:[],stamps:{},hm:null,rand:false,plateau:true,winStyle:"photo",hudColor:"#ffffff",hudHidden:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem("sf2")||"{}"))}catch(e){}
 if(!AP[S.at])S.at="HND";
@@ -99,7 +99,7 @@ planeEl.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 
 const map=new maplibregl.Map({
   container:"map",
   style:{version:8,sources:{satellite:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxZoom:18,attribution:"© Esri"}},layers:[{id:"satellite",type:"raster",source:"satellite"}]},
-  center:[137.5,35.5],zoom:5,minZoom:4,maxZoom:13
+  center:[137.5,35.5],zoom:5,minZoom:4,maxZoom:17,maxPitch:85
 });
 const planeMarker=new maplibregl.Marker({element:planeEl}).setLngLat([137.5,35.5]).addTo(map);
 map.on("styledata",()=>{
@@ -144,6 +144,7 @@ function applyLook(){
   st.setProperty("--bf",`brightness(${th.mb.toFixed(3)}) saturate(${th.ms.toFixed(3)})`);
   st.setProperty("--star-op",th.star.toFixed(3));
   st.setProperty("--city-op",th.city.toFixed(3));
+  try{if(map.getLayer("lights"))map.setPaintProperty("lights","raster-opacity",F&&F.win?Math.min(.8,th.city*.85):0)}catch(e){}
   st.setProperty("--wing-filter",`brightness(${th.wb.toFixed(3)})`);
   st.setProperty("--plateau-op",S.plateau?"0.85":"0.00");
   st.setProperty("--sky-bg",th.sky);
@@ -249,11 +250,24 @@ function fit(){
   });
 }
 
+let winOn=false;
+function setWinView(on){
+  if(!mapReady)return;
+  try{
+    ["route-line","done-line","airports-layer"].forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,"visibility",on?"none":"visible"));
+    if(on){
+      if(!map.getSource("dem"))map.addSource("dem",{type:"raster-dem",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],encoding:"terrarium",tileSize:256,maxzoom:14});
+      map.setTerrain({source:"dem",exaggeration:1.3});
+    }else map.setTerrain(null);
+  }catch(e){console.warn(e)}
+  applyLook();
+}
 function cls(){
   document.body.className=[
     F&&"flying",pure&&"pure",F&&F.win&&"win",F&&F.hid&&!F.rev&&"mystery",
     S.hudHidden&&"hud-hidden",S.winStyle==="cinema"?"win-cinema":"win-photo"
   ].filter(Boolean).join(" ");
+  const wv=!!(F&&F.win&&!useApple);if(wv!==winOn){winOn=wv;setWinView(wv)}
   document.body.style.setProperty("--hud-col",S.hudColor||"#ffffff");
 }
 
@@ -261,6 +275,7 @@ map.on("zoomstart",()=>{if(F&&!F.busy)F.pin=true});
 map.on("zoomend",()=>{if(F&&!F.busy&&F.pin){F.pin=false;F.zb=Math.max(5.5,Math.min(12,F.zb+map.getZoom()-F.lz))}});
 function cam(p,force=false){
   if(!F||!mapReady||F.pin)return;
+  if(F.win&&!useApple)return;
   const now=performance.now();
   if(!force && now-lastCamUpdate<180)return;
   lastCamUpdate=now;
@@ -283,7 +298,10 @@ map.on("click","airports-layer",e=>{
   if(k && !F && k!==S.at){S.to=k;save();ui();route()}
 });
 map.on("move",positionRangeCircle);
-map.on("load",()=>{if(useApple)return;mapReady=true;styleMk();drawRoute(F?F.from:S.at,F?F.to:S.to);applyLook();if(!F)fit()});
+map.on("load",()=>{if(useApple)return;mapReady=true;
+  try{map.addSource("lights",{type:"raster",tiles:["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg"],tileSize:256,maxzoom:8,attribution:"NASA GIBS"});
+    map.addLayer({id:"lights",type:"raster",source:"lights",paint:{"raster-opacity":0}},map.getLayer("route-line")?"route-line":undefined)}catch(e){}
+  styleMk();drawRoute(F?F.from:S.at,F?F.to:S.to);applyLook();if(!F)fit()});
 
 function positionRangeCircle(){
   const overlay=$("rangeOverlay"),pulse=$("rangePulse");
@@ -312,7 +330,7 @@ function renderReachableCards(){
   if($("reachLabel"))$("reachLabel").textContent=`${S.dur}分選択（${minDur}〜${maxDur}分）で行ける空港`;
   $("reachCount").textContent=`${within.length}空港`;
   if(!within.length){
-    $("reachCards").innerHTML=`<div class="reach-empty">${minDur}〜${maxDur}分の範囲で行ける空港がありません</div>`;
+    $("reachCards").innerHTML=`<div class="reach-empty">${minDur}〜${maxDur}分の範囲で行ける空港がありません（時間を変えてみてね）</div>`;
     return;
   }
   $("reachCards").innerHTML=within.map(c=>{
@@ -399,7 +417,7 @@ function setTearProgress(val){
   st.setProperty("--tear-y",(t*24).toFixed(1)+"px");
   st.setProperty("--tear-r",(t*5.5).toFixed(2)+"deg");
   st.opacity=(1-t*0.35).toFixed(2);
-  $("tearLabel").textContent=v>=72?"手を離すと離陸します！":"手でスライドして切り取り！（"+v+"%）";
+  $("tearLabel").textContent=v>=72?"手を離すと離陸します！":"半券を指やマウスで引っ張って切り離し（"+v+"%）";
   if(v>=95)completeTearAndTakeoff();
 }
 function completeTearAndTakeoff(){
@@ -483,15 +501,26 @@ function updateRealisticCabinMotion(elapsedMs,p){
   st.setProperty("--plateau-x",(swayX*2.4).toFixed(2)+"px");
   st.setProperty("--plateau-y",(swayY*2.4).toFixed(2)+"px");
 }
+// 窓から見た景色：機体の位置・高度から、右側の窓の向きに斜め下を見る
+let lastWin=0;
+function winCam(p){
+  const t=performance.now();if(t-lastWin<40)return;lastWin=t;
+  const a=pos(F.from),b=pos(F.to),c=gc(a,b,p),hd=brg(gc(a,b,Math.max(0,p-.01)),gc(a,b,Math.min(1,p+.01))),ez=x=>x*x*(3-2*x);
+  const alt=(p<.06?400+8600*ez(p/.06):p>.9?400+8600*ez(1-(p-.9)/.1):9000)*(F.wz||1),th=76,view=(hd+90)%360;
+  const H=map.getContainer().clientHeight||800,mpp=alt/Math.cos(th*R)/(1.5*H),lat=c[1];
+  const zoom=Math.max(5,Math.min(16.5,Math.log2(78271.517*Math.cos(lat*R)/mpp))),off=alt*Math.tan(th*R)/1000;
+  const ctr=[c[0]+off*Math.sin(view*R)/(111.32*Math.cos(lat*R)),lat+off*Math.cos(view*R)/111.32];
+  F.pin=false;F.busy=true;F.lz=zoom;map.jumpTo({center:ctr,zoom,pitch:th,bearing:view});F.busy=false;
+}
 function frameLoop(){
   if(!F)return;
   const e=el(),p=Math.min(1,e/F.total);
   if(F.hid&&!F.rev&&p>.9){F.rev=true;$("route").textContent=routeTxt();cls()}
-  placePlane(p);cam(p);
-  if(F.win&&window.GEarth){
+  placePlane(p);cam(p);if(F.win&&!useApple)winCam(p);
+  if(F.win&&(window.GEarth||window.GroundView)){
     const a=pos(F.from),b=pos(F.to),c=gc(a,b,p),hd=brg(gc(a,b,Math.max(0,p-.01)),gc(a,b,Math.min(1,p+.01))),ez=t=>t*t*(3-2*t);
     const alt=p<.06?400+8600*ez(p/.06):p>.9?400+8600*ez(1-(p-.9)/.1):9000;   // 離陸で上昇、着陸で降下
-    GEarth.update(c[1],c[0],hd,alt);
+    window.GEarth&&GEarth.update(c[1],c[0],hd,alt);window.GroundView&&GroundView.update(c[1],c[0],hd,alt,hourNow()/60);
   }
   if(F.win)updateRealisticCabinMotion(e,p);
   if(p>=1){land();return}
@@ -551,8 +580,8 @@ $("bWin").onclick=()=>{
   $("bWin").textContent=F.win?"地図表示":"窓表示";
   cam(Math.min(1,el()/F.total),true);
 };
-$("bZm").onclick=()=>{if(!F)return;F.zb=Math.max(5.5,F.zb-0.8);cam(Math.min(1,el()/F.total),true)};
-$("bZp").onclick=()=>{if(!F)return;F.zb=Math.min(12,F.zb+0.8);cam(Math.min(1,el()/F.total),true)};
+$("bZm").onclick=()=>{if(!F)return;if(F.win&&!useApple){F.wz=Math.min(2.5,(F.wz||1)*1.35);lastWin=0;return}F.zb=Math.max(5.5,F.zb-0.8);cam(Math.min(1,el()/F.total),true)};
+$("bZp").onclick=()=>{if(!F)return;if(F.win&&!useApple){F.wz=Math.max(.25,(F.wz||1)/1.35);lastWin=0;return}F.zb=Math.min(12,F.zb+0.8);cam(Math.min(1,el()/F.total),true)};
 let lt=0;document.addEventListener("click",()=>{if(pure){if(Date.now()-lt<350){pure=false;cls()}lt=Date.now()}});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&pure){pure=false;cls()}});
 $("toHome").onclick=()=>$("landed").classList.add("hide");
